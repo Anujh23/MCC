@@ -34,7 +34,7 @@ export const contact = {
 
 // Bank account clients pay recharges into (shown in the Recharge dialog, behind login only).
 export const bank = {
-  account: '45767860709',
+  account: '00000045767860709',
   ifsc: 'SBIN0007196',
   name: 'State Bank of India',
 };
