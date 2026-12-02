@@ -10,15 +10,15 @@ import { contact } from '../../data/site';
 ---
 
 <AppShell title="Home">
-  <div id="home" class="grid grid-cols-1 gap-4 aria-busy:invisible" aria-busy="true">
+  <div id="home" class="grid grid-cols-1 gap-4" aria-busy="true">
     <p data-load-error role="alert" class={ui.error}></p>
 
     <section class={`${ui.card} flex items-end justify-between gap-4 p-5`} aria-labelledby="balance-title">
       <div>
         <h2 id="balance-title" class="text-sm font-medium text-ink-500">Balance</h2>
-        <p data-balance class="mt-1 text-3xl font-bold tracking-tight text-ink-900 tabular-nums">₹0.00</p>
+        <p data-balance class="mt-1 text-3xl font-bold tracking-tight text-ink-900 tabular-nums empty:h-9 empty:w-32 empty:rounded-xs empty:bg-ink-100 empty:motion-safe:animate-pulse"></p>
       </div>
-      <button type="button" data-recharge class={ui.primary}><Plus size={16} aria-hidden="true" />Recharge</button>
+      <button type="button" data-recharge disabled class={ui.primary}><Plus size={16} aria-hidden="true" />Recharge</button>
     </section>
 
     <section class={ui.card} aria-labelledby="tx-title">
@@ -29,7 +29,7 @@ import { contact } from '../../data/site';
           <tbody data-entries></tbody>
         </table>
       </div>
-      <p data-entries-empty class="border-t border-ink-100 px-4 py-6 text-sm text-ink-500 sm:px-5">No transactions yet.</p>
+      <p data-entries-empty hidden class="border-t border-ink-100 px-4 py-6 text-sm text-ink-500 sm:px-5">No transactions yet.</p>
     </section>
   </div>
 
@@ -90,9 +90,13 @@ import { contact } from '../../data/site';
     const r = await api('/account');
     if (r.status === 401) return; // AppShell sends the visitor to the login page
     home.removeAttribute('aria-busy');
-    if (!r.ok) return void ($('[data-load-error]').textContent = 'Could not load your account. Refresh the page.');
+    if (!r.ok) {
+      home.querySelectorAll('section').forEach((s) => (s.hidden = true)); // no ₹0.00 / "No transactions" that aren't true
+      return void ($('[data-load-error]').textContent = 'Could not load your account. Refresh the page.');
+    }
     email = r.data.email;
     $('[data-balance]').textContent = rupees(r.data.balance_paise);
+    $<HTMLButtonElement>('[data-recharge]').disabled = false;
     renderEntries(r.data.entries);
   }
 

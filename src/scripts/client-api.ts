@@ -6,18 +6,33 @@ export const API = import.meta.env.PUBLIC_CLIENT_API_URL ?? (import.meta.env.DEV
 
 export type Result = { ok: boolean; status: number; data: any };
 
-/** GET without a body, POST with one (JSON, or multipart when given FormData). Never throws: a network failure is status 0. */
+// The free API host sleeps when idle and takes up to a minute to wake, so calls get a minute and a half; uploads
+// (BSA, Payslip Checker) can queue and run for minutes. Past that a call fails as status 0 instead of hanging.
+const TIMEOUT_MS = 90_000;
+const UPLOAD_TIMEOUT_MS = 300_000;
+
+// <html data-busy> while any call is in flight: AppShell shows its loading strip.
+let inFlight = 0;
+const busy = (change: number) => document.documentElement.toggleAttribute('data-busy', (inFlight += change) > 0);
+
+/** GET without a body, POST with one (JSON, or multipart when given FormData). Never throws: a network failure or a
+ *  timeout is status 0. */
 export async function api(path: string, body?: object | FormData): Promise<Result> {
+  const upload = body instanceof FormData;
+  busy(1);
   try {
     const res = await fetch(API + path, {
       method: body ? 'POST' : 'GET',
       credentials: 'include',
-      headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
-      body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
+      headers: body && !upload ? { 'Content-Type': 'application/json' } : undefined,
+      body: upload ? body : body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(upload ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS),
     });
     return { ok: res.ok, status: res.status, data: res.status === 204 ? null : await res.json().catch(() => null) };
   } catch {
     return { ok: false, status: 0, data: null };
+  } finally {
+    busy(-1);
   }
 }
 
