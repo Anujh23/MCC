@@ -1,12 +1,12 @@
 ---
 // Home: balance + recharge, transactions. Data from GET /account (session cookie).
 // Each API has its own page (/client/api/{name}/), keys are on /client/developers/.
-// Recharge is manual for now: the client sends the amount on WhatsApp/email, we credit it from Admin.
+// Recharge is manual for now: the client pays into the bank account shown and emails a screenshot; we credit it from Admin.
 import { Plus } from '@lucide/astro';
 import AppShell from '../../components/client/AppShell.astro';
 import Field from '../../components/client/Field.astro';
 import { ui } from '../../components/client/ui';
-import { contact } from '../../data/site';
+import { bank, contact } from '../../data/site';
 ---
 
 <AppShell title="Home">
@@ -42,14 +42,34 @@ import { contact } from '../../data/site';
   </template>
 
   <dialog data-recharge-dialog aria-labelledby="recharge-title" class={ui.dialog}>
-    <form data-recharge-form class="grid gap-5 p-6" novalidate data-wa={contact.whatsappHref} data-mail={contact.email}>
+    <form data-recharge-form class="grid gap-5 p-6" novalidate>
       <h2 id="recharge-title" class="text-lg font-bold text-ink-900">Recharge</h2>
       <Field name="amount" label="Amount (₹)" type="number" autocomplete="off" min={100} />
-      <p class="text-sm text-ink-600">We’ll share payment details and add the amount to your balance once it’s paid.</p>
-      <button type="submit" class={`${ui.primary} min-h-11 w-full`}>Continue on WhatsApp</button>
-      <div class="flex items-center justify-between">
-        <button type="button" data-mail-instead class={`${ui.link} -ml-2 text-brand-700`}>Email instead</button>
-        <button type="button" data-close class={`${ui.link} -mr-2 text-ink-600`}>Cancel</button>
+
+      <div class="rounded-xs border border-ink-200 text-sm">
+        <div class="flex items-center gap-2.5 border-b border-ink-200 px-3 py-2.5">
+          <svg viewBox="0 0 48 48" class="h-8 w-8 shrink-0" aria-hidden="true">
+            {/* SBI logo mark (nominative use: this is the payee bank). Uses SBI's own blue, not a site token. */}
+            <circle cx="24" cy="24" r="22" fill="#15489c" />
+            <g fill="#fff"><rect x="22.7" y="2" width="2.6" height="12" /><circle cx="24" cy="18" r="5.6" /><path d="M20 20 L28 20 L25.4 33 L22.6 33 Z" /></g>
+          </svg>
+          <span class="font-semibold text-ink-900">{bank.name}</span>
+        </div>
+        <dl>
+          <div class="flex items-center justify-between gap-3 px-3 py-2.5">
+            <div><dt class="text-xs text-ink-500">Account number</dt><dd class="font-semibold text-ink-900 tabular-nums">{bank.account}</dd></div>
+            <button type="button" data-copy={bank.account} class={`${ui.secondary} min-h-9`}><span>Copy</span></button>
+          </div>
+          <div class="flex items-center justify-between gap-3 border-t border-ink-100 px-3 py-2.5">
+            <div><dt class="text-xs text-ink-500">IFSC</dt><dd class="font-semibold text-ink-900">{bank.ifsc}</dd></div>
+            <button type="button" data-copy={bank.ifsc} class={`${ui.secondary} min-h-9`}><span>Copy</span></button>
+          </div>
+        </dl>
+      </div>
+
+      <p class="text-sm break-words text-ink-600">Pay this amount to the account above. If your balance isn’t updated within 30 minutes, email a screenshot of the payment to {contact.email}.</p>
+      <div class="flex justify-end">
+        <button type="button" data-close class={ui.secondary}>Done</button>
       </div>
     </form>
   </dialog>
@@ -66,7 +86,6 @@ import { contact } from '../../data/site';
   const date = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
   const time = (iso: string) => new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
   const LABEL: Record<string, string> = { recharge: 'Recharge', usage: 'API call', refund: 'Refund', adjustment: 'Adjustment' };
-  let email = '';
 
   function renderEntries(entries: Entry[]) {
     const tpl = $<HTMLTemplateElement>('[data-entry-row]').content.firstElementChild as HTMLElement;
@@ -94,17 +113,14 @@ import { contact } from '../../data/site';
       home.querySelectorAll('section').forEach((s) => (s.hidden = true)); // no ₹0.00 / "No transactions" that aren't true
       return void ($('[data-load-error]').textContent = 'Could not load your account. Refresh the page.');
     }
-    email = r.data.email;
     $('[data-balance]').textContent = rupees(r.data.balance_paise);
     $<HTMLButtonElement>('[data-recharge]').disabled = false;
     renderEntries(r.data.entries);
   }
 
-  // --- Recharge (manual for now: WhatsApp or email with the amount)
+  // --- Recharge: the dialog only shows the bank account to pay into; crediting is handled off-app.
   const recharge = $<HTMLDialogElement>('[data-recharge-dialog]');
   const form = $<HTMLFormElement>('[data-recharge-form]', recharge);
-  const amount = $<HTMLInputElement>('#f-amount');
-  const message = () => `Recharge request\nAccount: ${email}\nAmount: ₹${amount.value}`;
 
   $('[data-recharge]').addEventListener('click', () => {
     form.reset(); // fresh amount every time, however it was closed last
@@ -112,17 +128,19 @@ import { contact } from '../../data/site';
   });
   $('[data-close]', recharge).addEventListener('click', () => recharge.close());
   recharge.addEventListener('click', (e) => e.target === recharge && recharge.close());
+  form.addEventListener('submit', (e) => e.preventDefault()); // nothing to submit; keep Enter from reloading the page
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!form.reportValidity()) return;
-    window.open(`${form.dataset.wa}?text=${encodeURIComponent(message())}`, '_blank', 'noopener');
-    recharge.close();
-  });
-  $('[data-mail-instead]', recharge).addEventListener('click', () => {
-    if (!form.reportValidity()) return;
-    location.href = `mailto:${form.dataset.mail}?subject=${encodeURIComponent('Recharge request')}&body=${encodeURIComponent(message())}`;
-    recharge.close();
+  recharge.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+    const label = btn.querySelector('span')!;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy ?? '');
+        label.textContent = 'Copied';
+        setTimeout(() => (label.textContent = 'Copy'), 1500);
+      } catch {
+        /* clipboard blocked: the value is on screen to copy by hand */
+      }
+    });
   });
 
   load();

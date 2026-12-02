@@ -32,6 +32,13 @@ export const contact = {
   formKey: real(site.formAccessKey),
 };
 
+// Bank account clients pay recharges into (shown in the Recharge dialog, behind login only).
+export const bank = {
+  account: '45767860709',
+  ifsc: 'SBIN0007196',
+  name: 'State Bank of India',
+};
+
 // Prefixes the GitHub Pages base path (e.g. /repo-name) and adds the canonical trailing slash.
 // '/about#x' → '/about/#x', '/contact?interest=crm' → '/contact/?interest=crm', '/favicon.svg' unchanged.
 // External URLs, mailto/tel, bare '#hash' and already-prefixed paths pass through untouched.
