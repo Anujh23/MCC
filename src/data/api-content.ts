@@ -51,8 +51,8 @@ export const apiProducts: ApiProduct[] = [
     verb: 'Check',
     method: 'POST',
     path: '/v1/pan/check',
-    summary: 'Send a PAN. Get whether its format is right, and the holder type.',
-    limits: 'Format only. It doesn’t confirm the PAN exists or who it belongs to.',
+    summary: 'Check a PAN’s format in one call and get the holder type with it.',
+    limits: 'Format only. Catches format mistakes before they reach your team.',
     fields: [{ name: 'pan', label: 'PAN', type: 'string', example: 'ABCPE1234F', doc: '10 characters.' }],
   },
   {
@@ -62,8 +62,8 @@ export const apiProducts: ApiProduct[] = [
     verb: 'Check',
     method: 'POST',
     path: '/v1/gstin/check',
-    summary: 'Send a GSTIN. Get whether its format is right, its state and its PAN.',
-    limits: 'Regular PAN-based GSTINs. It doesn’t confirm the GSTIN is registered or active.',
+    summary: 'Check a GSTIN’s format in one call and get the state and PAN with it.',
+    limits: 'Format only, for regular GSTINs. Catches format mistakes before they reach your team.',
     fields: [{ name: 'gstin', label: 'GSTIN', type: 'string', example: '07ABCPE1234F1ZD', doc: '15 characters.' }],
   },
   {
@@ -73,8 +73,8 @@ export const apiProducts: ApiProduct[] = [
     verb: 'Look up',
     method: 'GET',
     path: '/v1/ifsc/{ifsc}',
-    summary: 'Send an IFSC. Get the bank, branch, address, MICR and payment modes (UPI, NEFT, RTGS, IMPS).',
-    limits: 'Every answer carries the date the branch data was last updated.',
+    summary: 'Send an IFSC. Get the bank, branch, full address, MICR and payment modes (UPI, NEFT, RTGS, IMPS).',
+    limits: 'Every answer shows when the branch data was last updated.',
     fields: [{ name: 'ifsc', label: 'IFSC', type: 'string', example: 'SBIN0000691', doc: '11 characters, in the path.' }],
   },
   {
@@ -85,8 +85,8 @@ export const apiProducts: ApiProduct[] = [
     upload: true,
     method: 'POST',
     path: '/v1/bsa/analyze',
-    summary: 'Send a bank statement PDF. Get whether it looks genuine, plus income, EMIs, bounces, average balance and every transaction, as JSON or Excel.',
-    limits: 'Bank-downloaded PDFs only: no scans and no Account Aggregator PDFs. The statement is not stored.',
+    summary: 'Send a bank statement PDF. Know if it looks genuine and get income, EMIs, bounces, average balance and every transaction, as JSON or Excel.',
+    limits: 'Works with PDFs downloaded from the bank, not scans or Account Aggregator PDFs. The statement is not stored.',
     fields: [
       { name: 'file', label: 'Statement (PDF)', type: 'file', example: 'statement.pdf', doc: 'The bank’s PDF. Up to 10 MB.' },
       { name: 'password', label: 'PDF password', type: 'string', example: 'your-pdf-password', doc: 'Optional. Only if the PDF is password protected.' },
@@ -101,8 +101,8 @@ export const apiProducts: ApiProduct[] = [
     upload: true,
     method: 'POST',
     path: '/v1/payslip/check',
-    summary: 'Send a payslip PDF. Get whether it looks genuine, the reasons and the salary figures.',
-    limits: 'The PDF as issued by the employer or payroll system. The payslip is not stored.',
+    summary: 'Send a payslip PDF. Know if it looks genuine and why, and get the salary figures.',
+    limits: 'Works with the PDF issued by the employer or payroll system. The payslip is not stored.',
     fields: [
       { name: 'file', label: 'Payslip (PDF)', type: 'file', example: 'payslip.pdf', doc: 'The payslip PDF. Up to 10 MB.' },
       { name: 'password', label: 'PDF password', type: 'string', example: 'your-pdf-password', doc: 'Optional. Only if the PDF is password protected.' },
@@ -117,7 +117,7 @@ export const apiProducts: ApiProduct[] = [
     method: 'POST',
     path: '/v1/maps/link',
     summary: 'Send a person a link. Get their location and a map image once they agree.',
-    limits: 'GPS from the person’s phone, with their consent. A link works once and expires after 24 hours. Accuracy depends on the phone.',
+    limits: 'Location comes from the person’s phone, with their consent. A link works once, within 24 hours. Accuracy depends on the phone.',
     fields: [{ name: 'reference', label: 'Reference', type: 'string', example: 'LN-1042', doc: 'Your own id, e.g. a loan number. Up to 64 characters.' }],
     script: mapsScript(),
     result: {
@@ -153,7 +153,7 @@ export const apiErrors = [
 ];
 
 /** Maps JavaScript API: the script tag, then the visitor's coordinates and map image. */
-export function mapsScript(key = 'YOUR_KEY'): string {
+export function mapsScript(key = 'YOUR_MAPS_KEY'): string {
   return `<img id="map" alt="Map">
 <p id="coords"></p>
 <script src="${apiBase}/v1/maps.js?key=${key}"></script>

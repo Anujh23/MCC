@@ -234,7 +234,7 @@ Content-Type: application/json
       { q: 'Does the person need to install anything?', a: 'No. They open the link in their phone browser and allow location.' },
       { q: 'What if they don’t allow it?', a: 'The request stays pending and expires after 24 hours.' },
       { q: 'How accurate is it?', a: 'It depends on the phone. Each result returns the accuracy in metres.' },
-      { q: 'Can I use it on my own website?', a: 'Yes. Add the script tag and call MapsAPI.locate().' },
+      { q: 'Can I use it on my own website?', a: 'Yes. Add the script tag with your Maps key and call MapsAPI.locate().' },
     ],
     cta: 'Try it with a real phone.',
   },

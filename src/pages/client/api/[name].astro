@@ -4,8 +4,8 @@
 // which comes from GET /account/reference/{name} because this repo is public. Planned APIs get an empty page.
 // Maps API: Try asks for the browser's location, makes a link (charged) and shares the fix through it, then shows the
 // place name (display only), latitude, longitude and map image; its Requests card lists the requests (GET /account/locations)
-// with a link to each map image. Its "On your website" card has the Maps JavaScript snippet and the websites allowed to
-// use the key from a browser (POST /account/websites); calls from other sites get 403.
+// with a link to each map image. Its "On your website" card (GET/POST /account/maps) has the Maps key, the websites where
+// it works, its daily limit, and the Maps JavaScript snippet with the key filled in.
 // BSA: Try uploads the statement PDF (multipart) and shows a compact summary with a download of the full JSON report;
 // a Supported banks card lists the banks (client app only).
 // Payslip Checker: same upload flow; the Report card shows the credit desk's full report (verdict, checks, payslip, PDF
@@ -26,6 +26,7 @@ export function getStaticPaths() {
 }
 const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
 const pre = 'rounded-xs bg-ink-950 p-4 text-xs leading-relaxed break-all whitespace-pre-wrap text-ink-100';
+const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 py-2.5 text-base text-ink-900 placeholder:text-ink-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/25 focus:outline-hidden sm:text-sm';
 ---
 
 <AppShell title={title}>
@@ -113,20 +114,30 @@ const pre = 'rounded-xs bg-ink-950 p-4 text-xs leading-relaxed break-all whitesp
       {p.script && (
         <section class={`${ui.card} lg:col-span-2`} aria-labelledby="web-title">
           <div class={ui.cardHead}><h2 id="web-title" class={ui.h2}>On your website</h2></div>
-          <div class="grid grid-cols-1 gap-6 p-4 text-sm sm:p-5 lg:grid-cols-2 lg:gap-x-10">
-            <div class="min-w-0 space-y-4 text-ink-600">
-              <form id="websites-form" class="grid gap-3" novalidate>
-                <label for="f-websites" class="font-semibold text-ink-900">Websites allowed to use your key</label>
-                <textarea id="f-websites" name="websites" rows="3" spellcheck="false" placeholder="https://yourcompany.com" class="block w-full rounded-xs border border-ink-300 bg-white px-3 py-2.5 font-mono text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/25 focus:outline-hidden"></textarea>
-                <p data-error role="alert" class={ui.error}></p>
-                <div class="flex items-center gap-3">
-                  <button type="submit" class={ui.primary}>Save</button>
-                  <span data-saved hidden class="font-medium text-emerald-700">Saved</span>
-                </div>
-              </form>
-              <p>Anyone can see the key in your page’s code. It only works on the websites listed here.</p>
+          <p data-maps-error role="alert" class={`${ui.error} m-4 sm:m-5`}></p>
+          <div data-maps hidden class="grid grid-cols-1 gap-6 p-4 text-sm sm:p-5 lg:grid-cols-2 lg:gap-x-10">
+            <form id="maps-form" class="grid min-w-0 content-start gap-5" novalidate>
+              <div>
+                <p class="font-semibold text-ink-900">Maps key</p>
+                <div data-maps-key class="mt-2"></div>
+              </div>
+              <div>
+                <label for="f-websites" class="font-semibold text-ink-900">Works on these websites</label>
+                <textarea id="f-websites" name="websites" rows="3" spellcheck="false" placeholder="https://yourcompany.com&#10;https://www.yourcompany.com" class={`${input} font-mono`}></textarea>
+              </div>
+              <div>
+                <label for="f-limit" class="font-semibold text-ink-900">Locations per day</label>
+                <input id="f-limit" name="daily_limit" type="number" inputmode="numeric" min="1" max="10000" required class={`${input} tabular-nums`} />
+              </div>
+              <p data-error role="alert" class={ui.error}></p>
+              <div class="flex items-center gap-3">
+                <button type="submit" class={ui.primary}>Save</button>
+                <span data-saved hidden role="status" class="font-medium text-emerald-700">Saved</span>
+              </div>
+            </form>
+            <div data-maps-code class="grid min-w-0 content-start justify-items-end gap-3">
+              <pre class={`${pre} w-full`}><code data-maps-script>{p.script}</code></pre>
             </div>
-            <pre class={`${pre} self-start`}><code>{p.script}</code></pre>
           </div>
         </section>
       )}
@@ -175,26 +186,32 @@ const pre = 'rounded-xs bg-ink-950 p-4 text-xs leading-relaxed break-all whitesp
   const when = (iso: string) =>
     new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
-  // A value with a Copy button (the Maps API link the client sends on).
-  function copyable(text: string) {
-    const wrap = document.createElement('div');
-    wrap.className = 'flex items-start gap-2';
-    const code = document.createElement('code');
-    code.className = 'min-w-0 flex-1 rounded-xs bg-ink-50 p-2 font-mono text-xs font-normal break-all text-ink-900';
-    code.textContent = text;
+  // A button that copies the text of `code`.
+  function copyButton(code: Element, label = 'Copy') {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = ui.secondary;
-    btn.textContent = 'Copy';
+    btn.textContent = label;
     btn.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(code.textContent!);
         btn.textContent = 'Copied';
+        setTimeout(() => (btn.textContent = label), 2000);
       } catch {
-        getSelection()?.selectAllChildren(code); // clipboard blocked: the link is selected, Ctrl+C works
+        getSelection()?.selectAllChildren(code); // clipboard blocked: the text is selected, Ctrl+C works
       }
     });
-    wrap.append(code, btn);
+    return btn;
+  }
+
+  // A value with a Copy button (the Maps API link the client sends on, the Maps key).
+  function copyable(text: string) {
+    const wrap = document.createElement('div');
+    wrap.className = 'flex items-center gap-2';
+    const code = document.createElement('code');
+    code.className = 'min-w-0 flex-1 rounded-xs bg-ink-50 p-2 font-mono text-xs font-normal break-all text-ink-900';
+    code.textContent = text;
+    wrap.append(code, copyButton(code));
     return wrap;
   }
 
@@ -485,14 +502,30 @@ const pre = 'rounded-xs bg-ink-950 p-4 text-xs leading-relaxed break-all whitesp
     const name = box.dataset.name!;
     loadReference(name);
 
-    // Maps API: websites, one per line
-    const websites = document.querySelector<HTMLTextAreaElement>('#f-websites');
-    if (websites) {
+    // Maps API: the Maps key, its websites (one per line) and daily limit. Hidden until loaded, so Save can't wipe them.
+    const mapsForm = document.querySelector<HTMLFormElement>('#maps-form');
+    if (mapsForm) {
+      const websites = $<HTMLTextAreaElement>('#f-websites');
+      const limit = $<HTMLInputElement>('#f-limit');
       const saved = $('[data-saved]');
-      websites.addEventListener('input', () => (saved.hidden = true));
-      handleForm($<HTMLFormElement>('#websites-form'), () => api('/account/websites', { websites: websites.value.split(/[\s,]+/) }), (r) => {
-        websites.value = r.data.join('\n');
+      const fill = (m: { key: string; websites: string[]; daily_limit: number }) => {
+        websites.value = m.websites.join('\n');
+        limit.value = String(m.daily_limit);
+      };
+      mapsForm.addEventListener('input', () => (saved.hidden = true));
+      handleForm(mapsForm, () => api('/account/maps', { websites: websites.value.split(/[\s,]+/).filter(Boolean), daily_limit: limit.valueAsNumber }), (r) => {
+        fill(r.data);
         saved.hidden = false;
+      });
+      api('/account/maps').then((r) => {
+        if (r.status === 401) return; // AppShell sends the visitor to the login page
+        if (!r.ok) return void ($('[data-maps-error]').textContent = message(r));
+        fill(r.data);
+        $('[data-maps-key]').replaceChildren(copyable(r.data.key));
+        const script = $('[data-maps-script]');
+        script.textContent = script.textContent!.replace('YOUR_MAPS_KEY', r.data.key);
+        $('[data-maps-code]').append(copyButton(script, 'Copy code'));
+        $('[data-maps]').hidden = false;
       });
     }
     const result = $('[data-result]');
@@ -500,12 +533,11 @@ const pre = 'rounded-xs bg-ink-950 p-4 text-xs leading-relaxed break-all whitesp
     const costNote = $('[data-cost]');
 
     // Where the next call is paid from, from the latest balances.
-    const refresh = async (first = false) => {
+    const refresh = async () => {
       const r = await api('/account');
       if (r.status === 401) return; // AppShell sends the visitor to the login page
       box.removeAttribute('aria-busy');
       if (!r.ok) return;
-      if (first && websites) websites.value = (r.data.websites ?? []).join('\n'); // later calls keep what's being typed
       const price = r.data.prices?.[name];
       costNote.textContent =
         price === undefined ? '' : `${rupees(price)} will be deducted from your balance.`;
@@ -544,7 +576,7 @@ const pre = 'rounded-xs bg-ink-950 p-4 text-xs leading-relaxed break-all whitesp
       await Promise.all([refresh(), loadRequests()]);
     });
 
-    refresh(true);
+    refresh();
     loadRequests();
   }
 </script>
