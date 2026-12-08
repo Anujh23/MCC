@@ -22,7 +22,9 @@ import { href } from '../../data/site';
   import { api, handleForm } from '../../scripts/client-api';
 
   const form = document.getElementById('login-form') as HTMLFormElement;
-  const next = form.dataset.next!;
+  // Back to the client page that sent them here (?next=/client/…), or Home.
+  const asked = new URLSearchParams(location.search).get('next');
+  const next = asked?.startsWith(form.dataset.next!) ? asked : form.dataset.next!;
 
   // Already logged in: skip the form.
   api('/auth/me').then((r) => r.ok && location.replace(next));

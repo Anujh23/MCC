@@ -15,8 +15,8 @@ const UPLOAD_TIMEOUT_MS = 300_000;
 let inFlight = 0;
 const busy = (change: number) => document.documentElement.toggleAttribute('data-busy', (inFlight += change) > 0);
 
-/** GET without a body, POST with one (JSON, or multipart when given FormData). Never throws: a network failure or a
- *  timeout is status 0. */
+/** GET without a body, POST with one (JSON, or multipart when given FormData). An Excel answer comes back as a Blob in
+ *  `data`. Never throws: a network failure or a timeout is status 0. */
 export async function api(path: string, body?: object | FormData): Promise<Result> {
   const upload = body instanceof FormData;
   busy(1);
@@ -28,7 +28,8 @@ export async function api(path: string, body?: object | FormData): Promise<Resul
       body: upload ? body : body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(upload ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS),
     });
-    return { ok: res.ok, status: res.status, data: res.status === 204 ? null : await res.json().catch(() => null) };
+    const excel = res.headers.get('Content-Type')?.includes('spreadsheetml');
+    return { ok: res.ok, status: res.status, data: excel ? await res.blob() : res.status === 204 ? null : await res.json().catch(() => null) };
   } catch {
     return { ok: false, status: 0, data: null };
   } finally {
@@ -36,7 +37,14 @@ export async function api(path: string, body?: object | FormData): Promise<Resul
   }
 }
 
-const message = (r: Result) =>
+/** Saves a file the API returned, or one built in the page. */
+export function saveFile(blob: Blob, name: string) {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export const message = (r: Result) =>
   r.status === 0
     ? 'Can’t reach the server. Check your connection and try again.'
     : r.data?.error?.message ?? (typeof r.data?.detail === 'string' ? r.data.detail : 'Something went wrong. Please try again.');

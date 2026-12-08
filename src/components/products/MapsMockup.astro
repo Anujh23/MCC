@@ -2,9 +2,8 @@
 // Maps API mockup: map with one pin and an accuracy circle, plus the request and the JSON read back (sample data).
 import { MapPin, MapPinned } from '@lucide/astro';
 import MockupFrame from './MockupFrame.astro';
-import { apiProducts } from '../../data/api-content';
 
-const done = apiProducts.find((p) => p.name === 'maps')!.result!.response;
+const done = { request: 'loc_x7Kp2mQ9aB1c', status: 'done', lat: 28.6139391, lng: 77.2090212, accuracy_m: 12.3, located_at: '2026-11-25T10:34:12Z' };
 const json: [string, string, 'str' | 'num'][] = [
   ['status', JSON.stringify(done.status), 'str'],
   ['lat', String(done.lat), 'num'],

@@ -100,7 +100,7 @@ const restCols = rest.length === 2 ? '' : rest.length % 3 ? 'lg:grid-cols-4' : '
           </ul>
         </div>
         <div class="reveal min-w-0" style="--d: 120ms">
-          <CodeBlock method={c.api.method} endpoint={c.api.endpoint} request={c.api.request} response={c.api.response} />
+          <CodeBlock method={c.api.method} endpoint={c.api.endpoint} request={c.api.request} />
           <a href={href(`/docs/#${c.api.docs}`)} class="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-300 hover:text-white">
             API docs<ArrowRight size={15} aria-hidden="true" />
           </a>

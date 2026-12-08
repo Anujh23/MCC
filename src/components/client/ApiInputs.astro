@@ -1,0 +1,20 @@
+---
+// How to call an API: endpoint and what to send. Used by /docs/ and the client app's API pages.
+import Endpoint from './Endpoint.astro';
+import type { ApiProduct } from '../../data/api-content';
+
+interface Props {
+  p: ApiProduct;
+}
+const { p } = Astro.props;
+---
+
+<Endpoint method={p.method} path={p.path} />
+<dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+  {p.fields.map((f) => (
+    <>
+      <dt class="font-mono text-ink-900">{f.name}</dt>
+      <dd class="text-ink-600">{f.doc}</dd>
+    </>
+  ))}
+</dl>

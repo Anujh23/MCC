@@ -43,8 +43,8 @@ const stages = [
     <div class="rounded-lg bg-white p-2.5 text-[10px] ring-1 ring-ink-100">
       <p class="flex items-center justify-between"><span class="text-ink-500">Authenticity</span><StatusPill tone="pass"><Check size={10} stroke-width={3} />Original</StatusPill></p>
       <ul class="mt-2 space-y-1.5 text-ink-700">
-        <li class="flex items-center gap-2"><span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>Every row reconciles</li>
-        <li class="flex items-center gap-2"><span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>Closing balance matches</li>
+        <li class="flex items-center gap-2"><span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>No edits found</li>
+        <li class="flex items-center gap-2"><span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>Figures ready</li>
       </ul>
     </div>
   )}
@@ -52,9 +52,9 @@ const stages = [
   {kind === 'ps-math' && (
     <ul class="divide-y divide-ink-100 rounded-lg bg-white text-[10px] ring-1 ring-ink-100">
       {[
-        { k: 'Gross = sum of earnings', v: '₹60,100' },
-        { k: 'Net = gross − deductions', v: '₹56,300' },
-        { k: 'PF and PT checked', v: '₹3,800' },
+        { k: 'Gross', v: '₹60,100' },
+        { k: 'Net pay', v: '₹56,300' },
+        { k: 'Deductions', v: '₹3,800' },
       ].map((r) => (
         <li class="flex items-center gap-2 px-2.5 py-1.5">
           <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>
@@ -70,7 +70,7 @@ const stages = [
       <p class="flex justify-between px-1 text-ink-600"><span>HRA</span><span class="text-ink-800 tabular-nums">12,000</span></p>
       <p class="mt-1 flex justify-between rounded bg-amber-50 px-1 outline outline-1 outline-dashed outline-amber-500"><span class="text-ink-600">Special allowance</span><span class="font-sans font-semibold text-ink-900 tabular-nums">16,500</span></p>
       <p class="mt-1 flex justify-between px-1 text-ink-600"><span>Conveyance</span><span class="text-ink-800 tabular-nums">1,600</span></p>
-      <p class="mt-2 flex items-center gap-1.5 font-sans"><StatusPill tone="fail">Fail</StatusPill><span class="text-ink-600">Edited after it was generated</span></p>
+      <p class="mt-2 flex items-center gap-1.5 font-sans"><StatusPill tone="fail">Fail</StatusPill><span class="text-ink-600">Edited</span></p>
     </div>
   )}
 

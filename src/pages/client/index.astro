@@ -1,11 +1,16 @@
 ---
-// Home: balance + recharge, transactions. Data from GET /account (session cookie).
+// Home: balance + recharge, transactions. Data from GET /account (session cookie); the dates and pages use
+// GET /account/entries, Excel uses /account/entries.xlsx (same dates). Both go back 3 months (entries_from, set by the API).
 // Each API has its own page (/client/api/{name}/), keys are on /client/developers/.
 // Recharge is manual for now: the client pays into the bank account shown and emails a screenshot; we credit it from Admin.
-import { Plus } from '@lucide/astro';
+import { Download, Plus } from '@lucide/astro';
 import AppShell from '../../components/client/AppShell.astro';
 import { ui } from '../../components/client/ui';
 import { bank, contact } from '../../data/site';
+
+const dateLabel = 'flex items-center gap-2 text-sm text-ink-500 max-sm:flex-1 max-sm:flex-col max-sm:items-stretch max-sm:gap-1';
+const dateInput = 'min-h-10 min-w-0 rounded-xs border border-ink-300 bg-white px-2 text-sm text-ink-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/25 focus:outline-hidden';
+const pageButton = `${ui.secondary} aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-white`;
 ---
 
 <AppShell title="Home">
@@ -20,22 +25,35 @@ import { bank, contact } from '../../data/site';
       <button type="button" data-recharge disabled class={ui.primary}><Plus size={16} aria-hidden="true" />Recharge</button>
     </section>
 
-    <section class={ui.card} aria-labelledby="tx-title">
-      <div class={ui.cardHead}><h2 id="tx-title" class={ui.h2}>Transactions</h2></div>
+    <section data-tx class={`${ui.card} scroll-mt-18`} aria-labelledby="tx-title">
+      <div class={`${ui.cardHead} flex-wrap py-3`}>
+        <h2 id="tx-title" class={ui.h2}>Transactions</h2>
+        <form data-filter class="flex flex-wrap items-center gap-2 max-sm:w-full" novalidate>
+          <label class={dateLabel}>From<input type="date" name="from" min="2026-01-01" max="2099-12-31" class={dateInput} /></label>
+          <label class={dateLabel}>To<input type="date" name="to" min="2026-01-01" max="2099-12-31" class={dateInput} /></label>
+          <button type="button" data-excel disabled class={`${ui.secondary} max-sm:w-full`}><Download size={16} aria-hidden="true" />Excel</button>
+        </form>
+      </div>
+      <p data-tx-error role="alert" class={`${ui.error} m-4 sm:m-5`}></p>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead class="bg-ink-50"><tr><th class={ui.th}>Date</th><th class={ui.th}>Description</th><th class={`${ui.th} text-right`}>Amount</th></tr></thead>
           <tbody data-entries></tbody>
         </table>
       </div>
-      <p data-entries-empty hidden class="border-t border-ink-100 px-4 py-6 text-sm text-ink-500 sm:px-5">No transactions yet.</p>
+      <p data-entries-empty hidden class="border-t border-ink-100 px-4 py-6 text-sm text-ink-500 sm:px-5">No transactions.</p>
+      <nav data-pages hidden aria-label="Transaction pages" class="flex items-center justify-between gap-3 border-t border-ink-100 px-4 py-3 sm:px-5">
+        <button type="button" data-step="-1" class={pageButton}>Previous</button>
+        <p data-page aria-live="polite" class="text-sm text-ink-500 tabular-nums"></p>
+        <button type="button" data-step="1" class={pageButton}>Next</button>
+      </nav>
     </section>
   </div>
 
   <template data-entry-row>
     <tr>
       <td class={`${ui.td} whitespace-nowrap`}><span data-date class="text-ink-900"></span><span data-time class="block text-xs text-ink-500"></span></td>
-      <td class={ui.td}><span data-what class="font-medium text-ink-900"></span><span data-note class="block text-xs break-words text-ink-500"></span></td>
+      <td class={ui.td}><span data-what class="font-medium text-ink-900"></span><span data-note class="block text-xs wrap-anywhere text-ink-500"></span></td>
       <td data-amount class={`${ui.td} text-right font-semibold whitespace-nowrap tabular-nums`}></td>
     </tr>
   </template>
@@ -74,21 +92,26 @@ import { bank, contact } from '../../data/site';
 </AppShell>
 
 <script>
-  import { api } from '../../scripts/client-api';
+  import { api, message, saveFile } from '../../scripts/client-api';
 
-  type Entry = { amount_paise: number; balance_after_paise: number; kind: string; note: string; created_at: string };
+  type Entry = { id: number; amount_paise: number; balance_after_paise: number; kind: string; note: string; created_at: string };
 
   const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
   const home = $('#home');
   const rupees = (paise: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(paise / 100);
-  const date = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
-  const time = (iso: string) => new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  const date = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+  const time = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  const pager = $('[data-pages]');
+  let page = 1;
+  let pages = 1;
   const LABEL: Record<string, string> = { recharge: 'Recharge', usage: 'API call', refund: 'Refund', adjustment: 'Adjustment' };
 
-  function renderEntries(entries: Entry[]) {
+  function renderEntries(data: { entries: Entry[]; pages: number }, number = 1) {
+    [page, pages] = [number, data.pages];
     const tpl = $<HTMLTemplateElement>('[data-entry-row]').content.firstElementChild as HTMLElement;
-    $('[data-entries]').replaceChildren(
-      ...entries.map((e) => {
+    const body = $('[data-entries]');
+    body.replaceChildren(
+      ...data.entries.map((e) => {
         const tr = tpl.cloneNode(true) as HTMLElement;
         $('[data-date]', tr).textContent = date(e.created_at);
         $('[data-time]', tr).textContent = time(e.created_at);
@@ -100,7 +123,11 @@ import { bank, contact } from '../../data/site';
         return tr;
       }),
     );
-    $('[data-entries-empty]').hidden = entries.length > 0;
+    $('[data-entries-empty]').hidden = body.childElementCount > 0;
+    pager.hidden = pages === 1;
+    $('[data-page]').textContent = `Page ${page} of ${pages}`;
+    // aria-disabled, not disabled: the keyboard keeps its place on the first and last page
+    steps.forEach((b) => b.setAttribute('aria-disabled', String(!canStep(b))));
   }
 
   async function load() {
@@ -113,8 +140,54 @@ import { bank, contact } from '../../data/site';
     }
     $('[data-balance]').textContent = rupees(r.data.balance_paise);
     $<HTMLButtonElement>('[data-recharge]').disabled = false;
-    renderEntries(r.data.entries);
+    excel.disabled = false;
+    filter.querySelectorAll('input').forEach((i) => (i.min = r.data.entries_from));
+    $<HTMLInputElement>('[name=from]', filter).value = r.data.entries_from;
+    renderEntries(r.data);
   }
+
+  // --- Transactions: dates, pages, Excel
+  const filter = $<HTMLFormElement>('[data-filter]');
+  const excel = $<HTMLButtonElement>('[data-excel]');
+  const txError = $('[data-tx-error]');
+  const steps = pager.querySelectorAll<HTMLButtonElement>('[data-step]');
+  const canStep = (b: HTMLButtonElement) => page + Number(b.dataset.step) >= 1 && page + Number(b.dataset.step) <= pages;
+  let asked = 0;
+
+  /** The chosen dates (plus `extra`) as a query string. */
+  const query = (extra: Record<string, string> = {}) => {
+    const dates = [...new FormData(filter)].filter(([, v]) => v) as [string, string][];
+    return `?${new URLSearchParams([...dates, ...Object.entries(extra)])}`;
+  };
+
+  /** Page `number` of the chosen dates. */
+  async function loadEntries(number = 1, newDates = false) {
+    const mine = ++asked; // the newest request wins: no stale dates or pages
+    const r = await api(`/account/entries${query({ page: String(number) })}`);
+    if (mine !== asked || r.status === 401) return;
+    txError.textContent = r.ok ? '' : message(r);
+    if (r.ok) renderEntries(r.data, number);
+    else if (newDates) {
+      $('[data-entries]').replaceChildren(); // rows from the old dates would look like the answer
+      $('[data-entries-empty]').hidden = pager.hidden = true;
+    }
+    if (!newDates) $('[data-tx]').scrollIntoView({ block: 'start' });
+  }
+
+  filter.addEventListener('submit', (e) => e.preventDefault());
+  filter.addEventListener('change', (e) => {
+    if (filter.checkValidity()) loadEntries(1, true);
+    else if ((e.target as HTMLInputElement).value > '2000') filter.reportValidity(); // too old; half-typed years wait
+  });
+  steps.forEach((b) => b.addEventListener('click', () => canStep(b) && loadEntries(page + Number(b.dataset.step))));
+  excel.addEventListener('click', async () => {
+    excel.disabled = true;
+    const { from, to } = Object.fromEntries(new FormData(filter));
+    const r = await api(`/account/entries.xlsx${query()}`);
+    excel.disabled = false;
+    txError.textContent = r.ok ? '' : message(r);
+    if (r.ok) saveFile(r.data, `${['transactions', from && `from-${from}`, to && `to-${to}`].filter(Boolean).join('-')}.xlsx`);
+  });
 
   // --- Recharge: the dialog only shows the bank account to pay into; crediting is handled off-app.
   const recharge = $<HTMLDialogElement>('[data-recharge-dialog]');

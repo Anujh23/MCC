@@ -1,9 +1,11 @@
 ---
 // One page per API (/client/api/{name}/): Try it (POST /account/try/{name}, paid from the balance)
-// and the API's endpoint + curl. Pages come from src/data/api-content.ts; planned APIs get an empty page.
+// the request (endpoint, inputs, curl, from src/data/api-content.ts) and the response (fields, values, errors, sample),
+// which comes from GET /account/reference/{name} because this repo is public. Planned APIs get an empty page.
 // Maps API: Try asks for the browser's location, makes a link (charged) and shares the fix through it, then shows the
 // place name (display only), latitude, longitude and map image; its Requests card lists the requests (GET /account/locations)
-// with a link to each map image.
+// with a link to each map image. Its "On your website" card has the Maps JavaScript snippet and the websites allowed to
+// use the key from a browser (POST /account/websites); calls from other sites get 403.
 // BSA: Try uploads the statement PDF (multipart) and shows a compact summary with a download of the full JSON report;
 // a Supported banks card lists the banks (client app only).
 // Payslip Checker: same upload flow; the Report card shows the credit desk's full report (verdict, checks, payslip, PDF
@@ -11,9 +13,10 @@
 import AppShell from '../../../components/client/AppShell.astro';
 import AuthForm from '../../../components/client/AuthForm.astro';
 import Field from '../../../components/client/Field.astro';
+import ApiInputs from '../../../components/client/ApiInputs.astro';
+import Endpoint from '../../../components/client/Endpoint.astro';
 import { ui } from '../../../components/client/ui';
 import { apiPlanned, apiProducts, bsaBanks, curl, type ApiProduct } from '../../../data/api-content';
-import { href } from '../../../data/site';
 
 export function getStaticPaths() {
   return [
@@ -22,6 +25,7 @@ export function getStaticPaths() {
   ];
 }
 const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
+const pre = 'rounded-xs bg-ink-950 p-4 text-xs leading-relaxed break-all whitespace-pre-wrap text-ink-100';
 ---
 
 <AppShell title={title}>
@@ -53,17 +57,17 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
       </section>
 
       <section class={ui.card} aria-labelledby="api-title">
-        <div class={ui.cardHead}>
-          <h2 id="api-title" class={ui.h2}>API</h2>
-          <a href={href(`/docs/#${p.name}`)} class={`${ui.link} -mr-2 text-brand-700`}>Docs</a>
-        </div>
+        <div class={ui.cardHead}><h2 id="api-title" class={ui.h2}>Request</h2></div>
         <div class="space-y-4 p-4 sm:p-5">
           <p class="text-sm text-ink-600">{p.summary}</p>
-          <p class="flex flex-wrap items-center gap-2 font-mono text-sm text-ink-900">
-            <span class="rounded-xs bg-brand-50 px-1.5 py-0.5 text-xs font-bold text-brand-700">{p.method}</span>{p.path}
-          </p>
-          <pre class="rounded-xs bg-ink-950 p-4 text-xs leading-relaxed break-all whitespace-pre-wrap text-ink-100"><code>{curl(p)}</code></pre>
-          {p.script && <pre class="rounded-xs bg-ink-950 p-4 text-xs leading-relaxed break-all whitespace-pre-wrap text-ink-100"><code>{p.script}</code></pre>}
+          <ApiInputs {p} />
+          <pre class={pre}><code>{curl(p)}</code></pre>
+          {p.result && (
+            <>
+              <Endpoint method={p.result.method} path={p.result.path} />
+              <p class="text-sm text-ink-600">{p.result.summary}</p>
+            </>
+          )}
         </div>
       </section>
 
@@ -71,16 +75,6 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
         <section data-report hidden class={`${ui.card} scroll-mt-20 lg:col-span-2`} aria-labelledby="report-title">
           <div class={ui.cardHead}><h2 id="report-title" class={ui.h2}>Report</h2></div>
           <div data-report-body class="grid grid-cols-1 gap-6 p-4 text-sm sm:p-5 lg:grid-cols-2 lg:gap-x-10"></div>
-        </section>
-      )}
-
-      {p.name === 'bsa' && (
-        <section class={`${ui.card} lg:col-span-2`} aria-labelledby="banks-title">
-          <div class={ui.cardHead}><h2 id="banks-title" class={ui.h2}>Supported banks</h2></div>
-          <ul class="columns-2 gap-x-6 p-4 text-sm text-ink-700 sm:p-5 md:columns-3 xl:columns-4">
-            {bsaBanks.map((b) => <li class="break-inside-avoid py-1">{b}</li>)}
-            <li class="break-inside-avoid py-1 text-ink-500">+ more</li>
-          </ul>
         </section>
       )}
 
@@ -96,6 +90,46 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
           <p data-requests-empty class="border-t border-ink-100 px-4 py-6 text-sm text-ink-500 sm:px-5">No requests yet.</p>
         </section>
       )}
+
+      <section id="response" class={`${ui.card} scroll-mt-20 lg:col-span-2`} aria-labelledby="response-title">
+        <div class={ui.cardHead}><h2 id="response-title" class={ui.h2}>Response</h2></div>
+        <p data-response-error role="alert" class={`${ui.error} m-4 sm:m-5`}></p>
+        <div data-response hidden class="grid grid-cols-1 gap-6 p-4 text-sm sm:p-5 lg:grid-cols-2 lg:gap-x-10">
+          <div data-response-fields class="min-w-0"></div>
+          <pre tabindex="0" aria-label="Sample response" class={`${pre} self-start lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto`}><code data-response-example></code></pre>
+        </div>
+      </section>
+
+      {p.name === 'bsa' && (
+        <section class={`${ui.card} lg:col-span-2`} aria-labelledby="banks-title">
+          <div class={ui.cardHead}><h2 id="banks-title" class={ui.h2}>Supported banks</h2></div>
+          <ul class="columns-2 gap-x-6 p-4 text-sm text-ink-700 sm:p-5 md:columns-3 xl:columns-4">
+            {bsaBanks.map((b) => <li class="break-inside-avoid py-1">{b}</li>)}
+            <li class="break-inside-avoid py-1 text-ink-500">+ more</li>
+          </ul>
+        </section>
+      )}
+
+      {p.script && (
+        <section class={`${ui.card} lg:col-span-2`} aria-labelledby="web-title">
+          <div class={ui.cardHead}><h2 id="web-title" class={ui.h2}>On your website</h2></div>
+          <div class="grid grid-cols-1 gap-6 p-4 text-sm sm:p-5 lg:grid-cols-2 lg:gap-x-10">
+            <div class="min-w-0 space-y-4 text-ink-600">
+              <form id="websites-form" class="grid gap-3" novalidate>
+                <label for="f-websites" class="font-semibold text-ink-900">Websites allowed to use your key</label>
+                <textarea id="f-websites" name="websites" rows="3" spellcheck="false" placeholder="https://yourcompany.com" class="block w-full rounded-xs border border-ink-300 bg-white px-3 py-2.5 font-mono text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/25 focus:outline-hidden"></textarea>
+                <p data-error role="alert" class={ui.error}></p>
+                <div class="flex items-center gap-3">
+                  <button type="submit" class={ui.primary}>Save</button>
+                  <span data-saved hidden class="font-medium text-emerald-700">Saved</span>
+                </div>
+              </form>
+              <p>Anyone can see the key in your page’s code. It only works on the websites listed here.</p>
+            </div>
+            <pre class={`${pre} self-start`}><code>{p.script}</code></pre>
+          </div>
+        </section>
+      )}
     </div>
   ) : (
     <section class={`${ui.card} px-5 py-8 text-sm text-ink-500`}>Coming soon.</section>
@@ -103,7 +137,7 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
 </AppShell>
 
 <script>
-  import { API, api, handleForm, type Result } from '../../../scripts/client-api';
+  import { API, api, handleForm, message, saveFile, type Result } from '../../../scripts/client-api';
   import { ui } from '../../../components/client/ui';
   import { geoError, getFix, placeName } from '../../../scripts/geo';
 
@@ -130,7 +164,7 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
     const accuracy_m = +fix.coords.accuracy.toFixed(1);
     const shared = await api(`/locate/${new URL(link.data.url).searchParams.get('t')}`, { lat, lng, accuracy_m });
     if (!shared.ok) return shared;
-    const image = `${API}/v1/maps/image/${link.data.request}.png?credit=1`; // our own page: credit on the image
+    const image = `${API}/v1/maps/image/${link.data.request}.png`;
     return { ok: true, status: 200, data: { place: await placeName(lat, lng), lat, lng, accuracy_m, image, request: link.data.request } };
   }
   const label = (k: string) => {
@@ -180,7 +214,7 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
         const cells: [string, string, string?][] = [ // text, classes, link
           [x.reference, ''],
           [STATUS[x.status] ?? x.status, ''],
-          x.lat === null ? ['—', 'text-ink-400'] : [`${x.lat}, ${x.lng} (±${Math.round(x.accuracy_m ?? 0)} m)`, 'font-mono text-xs whitespace-nowrap', x.image ? `${x.image}?credit=1` : undefined],
+          x.lat === null ? ['—', 'text-ink-400'] : [`${x.lat}, ${x.lng} (±${Math.round(x.accuracy_m ?? 0)} m)`, 'font-mono text-xs whitespace-nowrap', x.image ?? undefined],
           x.located_at ? [when(x.located_at), 'tabular-nums'] : [`Expires ${when(x.expires_at)}`, 'tabular-nums text-ink-500'],
         ];
         cells.forEach(([text, extra, link]) => {
@@ -342,7 +376,7 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
     const right = section('Checks', checks);
 
     // Payslip: who and which IDs, then one row per month
-    const uan = ids.uan ? `${ids.uan} · ${ids.uan_valid ? '12 digits' : `${ids.uan.length} digits, not valid`}` : 'Not on payslip';
+    const uan = ids.uan ? `${ids.uan}${ids.uan_valid ? '' : ' · Looks wrong'}` : 'Not on payslip';
     const p = slips[0] ?? {};
     const who: [string, string][] = slips.length
       ? [['Employer', p.employer_name], ['Employee', p.employee_name], ['Employee ID', p.employee_id], ['Designation', p.designation]]
@@ -398,11 +432,7 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
 
   // Excel (primary) = BSA's workbook, built by the API from this report (POST /account/bsa/excel, free); JSON = the report.
   function downloads(d: any, excelToo = true): HTMLElement {
-    const save = (blob: Blob, ext: string) => {
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${box?.dataset.name}-report-${d.id ?? 'report'}.${ext}` });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    };
+    const save = (blob: Blob, ext: string) => saveFile(blob, `${box?.dataset.name}-report-${d.id ?? 'report'}.${ext}`);
     const button = (label: string, cls: string, onClick: (b: HTMLButtonElement) => void) => {
       const b = el('button', cls, label) as HTMLButtonElement;
       b.type = 'button';
@@ -411,18 +441,10 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
     };
     const excel = button('Download Excel', ui.primary, async (b) => {
       b.disabled = true;
-      try {
-        const r = await fetch(`${API}/account/bsa/excel`, {
-          method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d),
-        });
-        if (!r.ok) throw new Error();
-        save(await r.blob(), 'xlsx');
-        b.textContent = 'Download Excel';
-      } catch {
-        b.textContent = 'Excel failed. Try again';
-      } finally {
-        b.disabled = false;
-      }
+      const r = await api('/account/bsa/excel', d);
+      if (r.ok) save(r.data, 'xlsx');
+      b.textContent = r.ok ? 'Download Excel' : 'Excel failed. Try again';
+      b.disabled = false;
     });
     const json = button('Download JSON', ui.secondary, () => save(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }), 'json'));
     const row = el('div', excelToo ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3');
@@ -431,18 +453,59 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
     return row;
   }
 
+  // Response card: the private reference for this API.
+  type Reference = { fields: { name: string; text: string; values: Record<string, string> }[]; errors: Record<string, string>; example: unknown };
+  async function loadReference(name: string) {
+    const r = await api(`/account/reference/${name}`);
+    if (r.status === 401) return; // AppShell sends the visitor to the login page
+    if (!r.ok) return void ($('[data-response-error]').textContent = message(r));
+    const { fields, errors, example } = r.data as Reference;
+    const meanings = (values: Record<string, string>) => {
+      const dl = el('dl', 'mt-2 grid grid-cols-1 gap-x-4 border-l-2 border-ink-200 pl-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-1.5');
+      Object.entries(values).forEach(([v, text]) => dl.append(el('dt', 'font-mono text-xs leading-5 break-words text-ink-900', v), el('dd', 'pb-2 text-ink-600 sm:pb-0', text)));
+      return dl;
+    };
+    const row = (title: string, cls: string, text: string, values: Record<string, string>) => {
+      const div = el('div', 'border-t border-ink-100 py-3 first:border-t-0 first:pt-0');
+      div.append(el('h3', `font-semibold break-words text-ink-900 ${cls}`, title));
+      if (text) div.append(el('p', 'mt-0.5 text-ink-600', text));
+      if (Object.keys(values).length) div.append(meanings(values));
+      return div;
+    };
+    $('[data-response-fields]').replaceChildren(
+      ...fields.map((f) => row(f.name, 'font-mono text-xs leading-5', f.text, f.values)),
+      ...(Object.keys(errors).length ? [row('Errors', '', '', errors)] : []),
+    );
+    $('[data-response-example]').textContent = JSON.stringify(example, null, 2);
+    $('[data-response]').hidden = false;
+    if (location.hash === '#response') $('#response').scrollIntoView();
+  }
+
   if (box) {
     const name = box.dataset.name!;
+    loadReference(name);
+
+    // Maps API: websites, one per line
+    const websites = document.querySelector<HTMLTextAreaElement>('#f-websites');
+    if (websites) {
+      const saved = $('[data-saved]');
+      websites.addEventListener('input', () => (saved.hidden = true));
+      handleForm($<HTMLFormElement>('#websites-form'), () => api('/account/websites', { websites: websites.value.split(/[\s,]+/) }), (r) => {
+        websites.value = r.data.join('\n');
+        saved.hidden = false;
+      });
+    }
     const result = $('[data-result]');
     const report = document.querySelector<HTMLElement>('[data-report]');
     const costNote = $('[data-cost]');
 
     // Where the next call is paid from, from the latest balances.
-    const refresh = async () => {
+    const refresh = async (first = false) => {
       const r = await api('/account');
       if (r.status === 401) return; // AppShell sends the visitor to the login page
       box.removeAttribute('aria-busy');
       if (!r.ok) return;
+      if (first && websites) websites.value = (r.data.websites ?? []).join('\n'); // later calls keep what's being typed
       const price = r.data.prices?.[name];
       costNote.textContent =
         price === undefined ? '' : `${rupees(price)} will be deducted from your balance.`;
@@ -481,7 +544,7 @@ const { title, p } = Astro.props as { title: string; p: ApiProduct | null };
       await Promise.all([refresh(), loadRequests()]);
     });
 
-    refresh();
+    refresh(true);
     loadRequests();
   }
 </script>

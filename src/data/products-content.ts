@@ -7,11 +7,6 @@ import {
   UserPlus, Workflow, Bell, Smartphone, ChartPie, Funnel, CalendarCheck, Clock, Wallet,
   FileText, Star, ScanFace, ListChecks, Target, HandCoins, UserCheck, TrendingUp,
 } from '@lucide/astro';
-import { apiProducts } from './api-content';
-
-// API samples come from api-content.ts so product pages and /docs/ cannot drift apart.
-const sample = (name: string) => apiProducts.find((p) => p.name === name)!;
-const pick = (o: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 
 /** `visual` keys a mini-visual in components/products/FeatureVisual.astro (featured items only). */
 export type Item = { title: string; text: string; icon: any; visual?: string };
@@ -34,7 +29,6 @@ export type ProductContent = {
     endpoint: string;
     /** Raw HTTP request as shown in the code block */
     request: string;
-    response: unknown;
     options: Point[];
   };
   /** Product-specific security points, shown alongside the common ones */
@@ -72,7 +66,7 @@ export const productsContent: Record<string, ProductContent> = {
       highlight: 'done for you',
       items: [
         { title: 'ABB and monthly cash flow', text: 'Average bank balance, plus monthly inflow, outflow and closing balance.', icon: Calculator, visual: 'bsa-flow' },
-        { title: 'Authenticity verdict', text: 'Original, suspicious or fake, with the reasons.', icon: ShieldAlert, visual: 'bsa-verdict' },
+        { title: 'Authenticity verdict', text: 'Know if a statement looks genuine before you lend.', icon: ShieldAlert, visual: 'bsa-verdict' },
         { title: 'Bank PDFs', text: 'As downloaded from the bank, up to 10 MB, password-protected or not.', icon: Upload },
         { title: 'Transaction categories', text: 'Salary, EMI, UPI, NEFT/IMPS, cash, cheque returns and charges.', icon: Tags },
         { title: 'EMI obligations for FOIR', text: 'Recurring EMIs pulled out and totalled for your FOIR check.', icon: HandCoins },
@@ -96,7 +90,6 @@ Content-Type: multipart/form-data
 
 file=@statement.pdf
 password=********`,
-      response: pick(sample('bsa').response, ['id', 'meta', 'authenticity', 'data_quality', 'summary']),
       options: [
         { title: 'JSON or Excel', icon: FileSpreadsheet },
         { title: 'Web dashboard', icon: LayoutDashboard },
@@ -131,27 +124,27 @@ password=********`,
       title: 'Catch an edited payslip before it becomes a bad loan',
       highlight: 'edited payslip',
       intro:
-        'Payslip Checker redoes the maths, checks PF, PT and TDS, and flags files edited after they were generated.',
+        'Payslip Checker tells you if a payslip looks genuine and gives you the salary figures.',
     },
     features: {
       title: 'The checks a sharp credit officer would do',
       highlight: 'sharp credit officer',
       items: [
-        { title: 'Arithmetic checks', text: 'Gross must equal earnings. Net must equal gross minus deductions.', icon: Calculator, visual: 'ps-math' },
-        { title: 'Edit detection', text: 'Flags files changed after they were generated.', icon: ScanSearch, visual: 'ps-tamper' },
-        { title: 'PF, PT and TDS checks', text: 'Deductions checked against the slip.', icon: Scale },
+        { title: 'Arithmetic checks', text: 'Catches payslips where the numbers don’t add up.', icon: Calculator, visual: 'ps-math' },
+        { title: 'Edit detection', text: 'Flags payslips that have been changed.', icon: ScanSearch, visual: 'ps-tamper' },
+        { title: 'PF, PT and TDS checks', text: 'Flags deductions that don’t look right.', icon: Scale },
         { title: 'Salary figures extracted', text: 'Basic, gross, deductions and net pay as data.', icon: FileText },
-        { title: 'Verdict with reasons', text: 'Genuine, needs review, probably fake or fake, with a risk band and the checks behind it.', icon: Gauge },
+        { title: 'Verdict with reasons', text: 'A clear result and risk level for your credit team.', icon: Gauge },
       ],
     },
     steps: { title: 'From upload to verdict in four steps', items: [
       { title: 'Upload the slip', text: 'A PDF, from the dashboard or the API.' },
-      { title: 'Read and recompute', text: 'Every total is recalculated.' },
-      { title: 'Check', text: 'Statutory and edit checks run.' },
+      { title: 'Read', text: 'The salary figures are pulled out.' },
+      { title: 'Check', text: 'The payslip is checked for you.' },
       { title: 'Review', text: 'Warnings go to a person, with the reason shown.' },
     ] },
     api: {
-      title: 'Send a slip, get every check back',
+      title: 'Send a slip, get the result back',
       docs: 'payslip',
       method: 'POST',
       endpoint: '/v1/payslip/check',
@@ -161,7 +154,6 @@ Content-Type: multipart/form-data
 
 file=@payslip.pdf
 password=********`,
-      response: pick(sample('payslip').response, ['id', 'verdict', 'risk', 'confidence', 'summary', 'red_flags', 'checks', 'ids']),
       options: [
         { title: 'JSON response', icon: FileJson },
         { title: 'Web dashboard', icon: LayoutDashboard },
@@ -223,7 +215,6 @@ Authorization: Bearer <your-api-key>
 Content-Type: application/json
 
 { "reference": "LN-1042" }`,
-      response: sample('maps').response,
       options: [
         { title: 'Script tag for your page', icon: Code },
         { title: 'Read result by request id', icon: Link2 },

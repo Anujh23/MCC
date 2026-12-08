@@ -1,0 +1,12 @@
+---
+// Method and path of an API call.
+interface Props {
+  method: string;
+  path: string;
+}
+const { method, path } = Astro.props;
+---
+
+<p class="flex flex-wrap items-center gap-2 font-mono text-sm break-all text-ink-900">
+  <span class="rounded-xs bg-brand-50 px-1.5 py-0.5 text-xs font-bold text-brand-700">{method}</span>{path}
+</p>
