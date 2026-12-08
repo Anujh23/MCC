@@ -157,8 +157,8 @@ export const servicesContent: Record<string, ServiceContent> = {
     metaDescription:
       'Data pipelines, leadership dashboards, automated MIS and lending portfolio analytics (DPD, buckets, vintage) built on your LMS, CRM and accounting data.',
     noun: 'analytics',
-    headline: 'One disbursal number finance and sales agree on',
-    highlight: 'One disbursal number',
+    headline: 'Dashboards and MIS that finance and sales agree on',
+    highlight: 'Dashboards and MIS',
     intro: 'Your LMS, CRM, accounts and spreadsheets in one clean store, with the few dashboards you check every Monday.',
     visual: 'dashboard',
     deliverables: [

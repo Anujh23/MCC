@@ -1,12 +1,14 @@
 ---
 title: "Spotting a fake payslip: 7 checks lenders can automate"
-description: Seven checks software can run on every slip, without slowing down honest borrowers.
+description: "Seven checks lenders can run on a salary slip: arithmetic, PF and PT, salary credit match, employer, edit traces and consistency across months."
 date: 2026-10-17
 tags: [Lending, Fraud prevention, Payslips]
 product: payslip-checker
 related:
   - { label: Payslip Checker, path: /products/payslip-checker/ }
 ---
+
+To spot a fake payslip, check that the totals add up, the deductions fit the salary, the net pay reached the bank, the employer is real, and the file hasn't been edited.
 
 A salary slip is one of the easiest documents in a loan file to fake. Templates are a search away, editing a PDF takes minutes, and most lenders verify payslips by eye, if at all. That makes it a soft target for anyone inflating income to qualify for a bigger loan.
 

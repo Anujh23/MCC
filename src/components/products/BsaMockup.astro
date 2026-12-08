@@ -11,22 +11,17 @@ const kpis = [
   { label: 'EMI obligations', value: '₹14,300', tone: '' },
   { label: 'Bounces', value: '2', tone: 'text-rose-600' },
 ];
-// ₹ thousands; Sep has a large round-figure cash deposit just before applying
+// ₹ thousands
 const months = [
   { m: 'Apr', in: 58, out: 55 }, { m: 'May', in: 61, out: 57 }, { m: 'Jun', in: 59, out: 60 },
-  { m: 'Jul', in: 64, out: 62 }, { m: 'Aug', in: 60, out: 56 }, { m: 'Sep', in: 108, out: 61, spike: true },
+  { m: 'Jul', in: 64, out: 62 }, { m: 'Aug', in: 60, out: 56 }, { m: 'Sep', in: 66, out: 61 },
 ];
-const max = 112;
-const flagged = [
-  { date: '22 Sep', narr: 'CASH DEP SELF', amt: '+50,000', flag: 'Round figure', tone: 'warn' },
-  { date: '14 Jul', narr: 'IMPS / IN-OUT', amt: '+25,000', flag: 'Circular', tone: 'fail' },
-  { date: '05 Sep', narr: 'ACH RTN / EMI', amt: '−14,300', flag: 'EMI bounce', tone: 'fail' },
-  { date: '05 Jul', narr: 'ACH RTN / EMI', amt: '−14,300', flag: 'EMI bounce', tone: 'fail' },
-] as const;
-const checks = [
-  { label: 'PDF metadata', ok: true }, { label: 'Balance continuity', ok: true },
-  { label: 'Circular txns', ok: false, n: 1 }, { label: 'Round-figure deposits', ok: false, n: 1 },
+const max = 70;
+const bounced = [
+  { date: '05 Sep', narr: 'ACH RTN / EMI', amt: '−14,300' },
+  { date: '05 Jul', narr: 'ACH RTN / EMI', amt: '−14,300' },
 ];
+const checks = ['Rows reconcile', 'Balance matches'];
 ---
 
 <MockupFrame title="BSA · APP-2026-00418">
@@ -72,26 +67,24 @@ const checks = [
             <div class="relative flex h-full items-end justify-between gap-2 px-1">
               {months.map((d, i) => (
                 <div class="flex h-full flex-1 items-end justify-center gap-[3px]">
-                  <span class={`animate-bar w-full max-w-3.5 rounded-t-[3px] ${d.spike ? 'bg-amber-500' : 'bg-brand-500'}`} style={`--h: ${(d.in / max) * 100}%; animation-delay: ${i * 70}ms`}></span>
+                  <span class="animate-bar w-full max-w-3.5 rounded-t-[3px] bg-brand-500" style={`--h: ${(d.in / max) * 100}%; animation-delay: ${i * 70}ms`}></span>
                   <span class="animate-bar w-full max-w-3.5 rounded-t-[3px] bg-ink-200" style={`--h: ${(d.out / max) * 100}%; animation-delay: ${i * 70 + 40}ms`}></span>
                 </div>
               ))}
             </div>
-            <span class="absolute -top-1 right-0 rounded bg-amber-50 px-1 text-[9px] font-semibold text-amber-700 ring-1 ring-amber-200">Spike before applying</span>
           </div>
           <div class="mt-1.5 flex justify-between px-1 text-[9.5px] text-ink-400">
             {months.map((d) => <span class="flex-1 text-center">{d.m}</span>)}
           </div>
         </div>
         <div class="hidden rounded-lg bg-white p-3 ring-1 ring-ink-100 @lg:block">
-          <p class="text-[11px] font-bold text-ink-900">Fraud checks</p>
+          <p class="text-[11px] font-bold text-ink-900">Authenticity</p>
+          <p class="mt-1 text-[13px] font-extrabold text-emerald-600">Original</p>
           <ul class="mt-2 space-y-2">
             {checks.map((c) => (
               <li class="flex items-center justify-between gap-1 text-[10px] text-ink-600">
-                <span class="truncate">{c.label}</span>
-                {c.ok
-                  ? <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>
-                  : <span class="grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-rose-100 px-1 text-[9px] font-bold text-rose-600">{c.n}</span>}
+                <span class="truncate">{c}</span>
+                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>
               </li>
             ))}
           </ul>
@@ -101,21 +94,21 @@ const checks = [
       <!-- flagged table -->
       <div class="overflow-hidden rounded-lg bg-white ring-1 ring-ink-100">
         <div class="flex items-center justify-between border-b border-ink-100 px-3 py-2">
-          <p class="text-[11px] font-bold text-ink-900">Flagged transactions</p>
-          <span class="flex items-center gap-1 text-[10px] font-semibold text-rose-600"><CircleAlert size={11} />4 to review</span>
+          <p class="text-[11px] font-bold text-ink-900">Bounced EMIs</p>
+          <span class="flex items-center gap-1 text-[10px] font-semibold text-rose-600"><CircleAlert size={11} />2 bounces</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-[10.5px] @sm:min-w-[19rem]">
             <thead class="bg-ink-50 text-left text-[9.5px] tracking-wide text-ink-400 uppercase">
-              <tr><th class="px-3 py-1.5 font-semibold">Date</th><th class="hidden px-2 py-1.5 font-semibold @sm:table-cell">Narration</th><th class="px-2 py-1.5 text-right font-semibold">₹</th><th class="px-3 py-1.5 text-right font-semibold">Flag</th></tr>
+              <tr><th class="px-3 py-1.5 font-semibold">Date</th><th class="hidden px-2 py-1.5 font-semibold @sm:table-cell">Narration</th><th class="px-2 py-1.5 text-right font-semibold">₹</th><th class="px-3 py-1.5 text-right font-semibold">Status</th></tr>
             </thead>
             <tbody class="divide-y divide-ink-100">
-              {flagged.map((r) => (
+              {bounced.map((r) => (
                 <tr>
                   <td class="px-3 py-1.5 whitespace-nowrap text-ink-500">{r.date}</td>
                   <td class="hidden max-w-[9rem] truncate px-2 @sm:table-cell py-1.5 font-mono text-[9.5px] text-ink-700 @lg:max-w-[13rem]">{r.narr}</td>
-                  <td class={`px-2 py-1.5 text-right font-semibold whitespace-nowrap tabular-nums ${r.amt.startsWith('+') ? 'text-ink-900' : 'text-rose-600'}`}>{r.amt}</td>
-                  <td class="px-3 py-1.5 text-right"><StatusPill tone={r.tone}>{r.flag}</StatusPill></td>
+                  <td class="px-2 py-1.5 text-right font-semibold whitespace-nowrap text-rose-600 tabular-nums">{r.amt}</td>
+                  <td class="px-3 py-1.5 text-right"><StatusPill tone="fail">EMI bounce</StatusPill></td>
                 </tr>
               ))}
             </tbody>

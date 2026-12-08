@@ -7,9 +7,9 @@ const { class: className = '', full = false } = Astro.props;
 
 const checks = [
   'Gross − deductions = net pay',
-  'Net pay matches bank credit',
-  'Employer name & PAN consistent',
-  'No edits found in PDF layers',
+  'Salary figures extracted',
+  'Employer name consistent across months',
+  'PDF saved once, as generated',
 ];
 const shown = full ? checks : checks.slice(0, 3);
 ---

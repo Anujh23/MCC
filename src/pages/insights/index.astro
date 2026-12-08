@@ -12,12 +12,12 @@ const featured = posts.find((p) => p.data.featured) ?? posts[0];
 const rest = posts.filter((p) => p !== featured);
 const crumbs = [{ label: 'Insights' }];
 const description =
-  'Practical notes on lending technology, underwriting checks, document verification and business software from the engineers at Manka.';
+  'Plain notes for NBFC and lending teams: what a bank statement analyser should check, how to spot fake payslips, and CRM build vs buy.';
 
 ---
 
 <Base
-  title="Insights"
+  title="Lending Technology Insights for NBFC Teams"
   description={description}
   schema={[collectionLd({ name: 'Insights', description, path: '/insights/' }), breadcrumbList(crumbs, '/insights/')]}
 >

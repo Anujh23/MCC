@@ -56,7 +56,9 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {hideFromIndex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
+    {/* PNG for Google results, SVG for browsers. */}
+    <link rel="icon" type="image/png" sizes="512x512" href={href('/logo-512.png')} />
+    <link rel="icon" type="image/svg+xml" sizes="any" href={href('/favicon.svg')} />
     <meta name="theme-color" content="#0b1530" />
 
     <meta property="og:type" content={type} />

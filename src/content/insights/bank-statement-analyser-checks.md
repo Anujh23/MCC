@@ -10,6 +10,8 @@ related:
   - { label: "NBFC & Lending", path: /industries/nbfc-lending/ }
 ---
 
+Before you lend, a bank statement analyser should check that the PDF is genuine, the balances add up, and what the account shows about income, existing EMIs, bounces and unusual transactions.
+
 For most retail and MSME loans in India, the bank statement is the single richest document in the file. It shows income, spending, existing obligations and stress, all in one place. It is also easy to misread when an underwriter has forty files in the queue and six months of PDF to scroll through.
 
 A bank statement analyser exists to do the mechanical part quickly and the same way every time, so the credit officer can spend their attention on judgement. Here is what a good one should check, roughly in the order a careful underwriter would.

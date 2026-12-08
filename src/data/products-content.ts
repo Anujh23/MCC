@@ -3,11 +3,15 @@
 // Products are built but have no clients yet: no production, track-record or time claims.
 import {
   Upload, Tags, Calculator, ShieldAlert, FileSpreadsheet, LayoutDashboard, Timer, Scale,
-  Webhook, FileLock, BadgeCheck, Landmark, ScanSearch, Building, Gauge, MapPin, Route,
-  Crosshair, Radar, Signpost, LocateFixed, UserPlus, Workflow, Bell, Smartphone, ChartPie,
-  Funnel, CalendarCheck, Clock, Wallet, FileText, Star, ScanFace, ListChecks, Target,
-  HandCoins, UserCheck, TrendingUp,
+  Webhook, FileLock, BadgeCheck, Landmark, ScanSearch, Gauge, MapPin, Link2, Code, FileJson,
+  UserPlus, Workflow, Bell, Smartphone, ChartPie, Funnel, CalendarCheck, Clock, Wallet,
+  FileText, Star, ScanFace, ListChecks, Target, HandCoins, UserCheck, TrendingUp,
 } from '@lucide/astro';
+import { apiProducts } from './api-content';
+
+// API samples come from api-content.ts so product pages and /docs/ cannot drift apart.
+const sample = (name: string) => apiProducts.find((p) => p.name === name)!;
+const pick = (o: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 
 /** `visual` keys a mini-visual in components/products/FeatureVisual.astro (featured items only). */
 export type Item = { title: string; text: string; icon: any; visual?: string };
@@ -21,8 +25,11 @@ export type ProductContent = {
   /** The first two items are featured (with a mini-visual); the rest render as a plain list. */
   features: { title: string; highlight: string; items: Item[] };
   steps: { title: string; items: Step[] };
-  api: {
+  /** Live APIs only (the ones in api-content.ts). CRM and HRMS APIs are built per client, so they have no sample. */
+  api?: {
     title: string;
+    /** Section id on /docs/ */
+    docs: string;
     method: 'GET' | 'POST';
     endpoint: string;
     /** Raw HTTP request as shown in the code block */
@@ -50,89 +57,65 @@ export const productsContent: Record<string, ProductContent> = {
   /* ---------------------------------------------------------------- BSA */
   'bank-statement-analyser': {
     meta: {
-      title: 'BSA: Bank Statement Analyser for Lenders',
+      title: 'Bank Statement Analyser (BSA) for Lenders',
       description:
-        'Upload PDF or scanned bank statements and get ABB, inflows and outflows, salary regularity, EMIs for FOIR, bounces and fraud flags. Dashboard or API.',
+        'Upload bank-downloaded PDF statements and get ABB, cash flow, salary, EMIs for FOIR, bounces and an authenticity verdict. Dashboard, Excel or API.',
     },
     hero: {
-      title: 'A 30-page statement, down to ABB, EMIs and bounces',
+      title: 'Bank statements, down to ABB, EMIs and bounces',
       highlight: 'EMIs and bounces',
       intro:
-        'BSA (Bank Statement Analyser) reads PDFs, scans and password-protected statements.',
+        'BSA (Bank Statement Analyser) reads bank-downloaded PDF statements, including password-protected ones.',
     },
     features: {
       title: 'Statement reading and maths, done for you',
       highlight: 'done for you',
       items: [
-        { title: 'ABB and monthly cash flow', text: 'ABB on the dates your policy uses, plus monthly inflow, outflow and closing balance.', icon: Calculator, visual: 'bsa-flow' },
-        { title: 'Fraud and tamper flags', text: 'Circular transactions, round-figure deposits, edited PDF metadata and balances that don’t add up.', icon: ShieldAlert, visual: 'bsa-flags' },
-        { title: 'PDFs, scans and photos', text: 'Scans go through OCR, with unclear pages marked for review.', icon: Upload },
+        { title: 'ABB and monthly cash flow', text: 'Average bank balance, plus monthly inflow, outflow and closing balance.', icon: Calculator, visual: 'bsa-flow' },
+        { title: 'Authenticity verdict', text: 'Original, suspicious or fake, with the reasons.', icon: ShieldAlert, visual: 'bsa-verdict' },
+        { title: 'Bank PDFs', text: 'As downloaded from the bank, up to 10 MB, password-protected or not.', icon: Upload },
         { title: 'Transaction categories', text: 'Salary, EMI, UPI, NEFT/IMPS, cash, cheque returns and charges.', icon: Tags },
         { title: 'EMI obligations for FOIR', text: 'Recurring EMIs pulled out and totalled for your FOIR check.', icon: HandCoins },
-        { title: 'Dashboard, Excel and API', text: 'Review on screen, export to Excel, or pull JSON into your LOS.', icon: LayoutDashboard },
+        { title: 'Dashboard, Excel and API', text: 'Review on screen, download Excel, or take JSON into your LOS.', icon: LayoutDashboard },
       ],
     },
     steps: { title: 'From upload to decision in four steps', items: [
       { title: 'Upload', text: 'From the dashboard or through the API.' },
       { title: 'Extract', text: 'BSA identifies the bank and pulls out every transaction.' },
-      { title: 'Analyse', text: 'Categories, ABB, cash flow and fraud checks.' },
+      { title: 'Analyse', text: 'Categories, ABB, cash flow and authenticity.' },
       { title: 'Decide', text: 'Your analyst or your LOS applies your policy.' },
     ] },
     api: {
       title: 'Send a statement, get structured JSON back',
+      docs: 'bsa',
       method: 'POST',
-      endpoint: '/v1/bsa/analyse',
-      request: `POST /v1/bsa/analyse
+      endpoint: '/v1/bsa/analyze',
+      request: `POST /v1/bsa/analyze
 Authorization: Bearer <your-api-key>
 Content-Type: multipart/form-data
 
-file=@statement_apr-sep.pdf
-password=********
-applicant_ref=APP-2026-00418
-callback_url=https://lms.example.in/hooks/bsa`,
-      response: {
-        analysis_id: 'bsa_7Hk2Qm',
-        status: 'completed',
-        account: {
-          bank: 'Sample Bank',
-          account_no: 'XXXX4821',
-          holder: 'R Sharma',
-          period: { from: '2026-04-01', to: '2026-09-30' },
-        },
-        summary: {
-          abb: 84250,
-          avg_monthly_credit: 61900,
-          avg_monthly_debit: 58450,
-          emi_obligation_monthly: 14300,
-          outward_bounces: 2,
-        },
-        salary: { detected: true, employer: 'SAMPLE TRADERS PVT', avg_credit: 48300, months: 6 },
-        flags: [
-          { type: 'round_figure_deposit', date: '2026-09-22', amount: 50000, severity: 'medium' },
-          { type: 'emi_bounce', date: '2026-09-05', amount: 14300, severity: 'high' },
-        ],
-        excel_url: '/v1/bsa/analyses/bsa_7Hk2Qm/export.xlsx',
-      },
+file=@statement.pdf
+password=********`,
+      response: pick(sample('bsa').response, ['id', 'meta', 'authenticity', 'data_quality', 'summary']),
       options: [
-        { title: 'Webhooks', icon: Webhook },
-        { title: 'Excel export', icon: FileSpreadsheet },
+        { title: 'JSON or Excel', icon: FileSpreadsheet },
         { title: 'Web dashboard', icon: LayoutDashboard },
       ],
     },
     security: [
-      'Statement passwords are used once to unlock the file and are never stored.',
-      'Account numbers are masked on screen and in exports by default.',
+      'The statement is not stored.',
+      'Send the password only if the PDF has one.',
     ],
     related: [
-      { slug: 'payslip-checker', reason: 'Match payslip net pay against the salary credits BSA finds in the statement.' },
+      { slug: 'payslip-checker', reason: 'Check salary slips alongside the statement.' },
       { slug: 'crm', reason: 'Trigger analysis from a lead and show the summary on the loan file.' },
-      { slug: 'maps-api', reason: 'Verify the applicant’s address and field visit alongside the cash-flow check.' },
+      { slug: 'maps-api', reason: 'Review the applicant’s statement alongside their location.' },
     ],
     faqs: [
       { q: 'Which banks does BSA support?', a: 'The major public, private and co-operative banks used in Indian lending. Send a sample statement and we’ll run it in the demo.' },
-      { q: 'Can it read scanned statements?', a: 'Yes. Scans and photos go through OCR, and unclear pages are marked for an analyst to check.' },
-      { q: 'Does BSA make the credit decision?', a: 'No. It gives you the numbers and the flags. Your credit policy decides.' },
-      { q: 'Do we need a tech team to start?', a: 'No. Start with the dashboard and Excel export, and move to the API when your LOS team is ready.' },
+      { q: 'Can it read scanned statements?', a: 'No. Send the PDF downloaded from your bank.' },
+      { q: 'Does BSA make the credit decision?', a: 'No. It gives you the numbers and the verdict. Your credit policy decides.' },
+      { q: 'Do we need a tech team to start?', a: 'No. Start with the dashboard and Excel download, and move to the API when your LOS team is ready.' },
     ],
     cta: 'Send us a statement. See the analysis.',
   },
@@ -142,78 +125,62 @@ callback_url=https://lms.example.in/hooks/bsa`,
     meta: {
       title: 'Payslip Checker: Salary Slip Verification',
       description:
-        'Verify salary slips before you lend: OCR, arithmetic and PF, PT and TDS checks, tamper detection, employer matching and a salary-credit cross-check.',
+        'Verify salary slips before you lend: totals, PF, PT and TDS checks, edit detection and the salary figures extracted. Dashboard or API.',
     },
     hero: {
       title: 'Catch an edited payslip before it becomes a bad loan',
       highlight: 'edited payslip',
       intro:
-        'Payslip Checker redoes the maths, checks PF, PT and TDS, and matches net pay with the bank credit.',
+        'Payslip Checker redoes the maths, checks PF, PT and TDS, and flags files edited after they were generated.',
     },
     features: {
       title: 'The checks a sharp credit officer would do',
       highlight: 'sharp credit officer',
       items: [
         { title: 'Arithmetic checks', text: 'Gross must equal earnings. Net must equal gross minus deductions.', icon: Calculator, visual: 'ps-math' },
-        { title: 'Tamper detection', text: 'Font changes, edited regions and PDF metadata from editing tools.', icon: ScanSearch, visual: 'ps-tamper' },
-        { title: 'PF check', text: 'Employee PF compared with 12% of basic.', icon: Scale },
-        { title: 'Professional tax by state', text: 'PT checked against the state slab.', icon: Building },
-        { title: 'Bank credit cross-check', text: 'With BSA, net pay is matched with salary credits.', icon: Landmark },
-        { title: 'Risk score with reasons', text: 'One score for triage, with the checks behind it.', icon: Gauge },
+        { title: 'Edit detection', text: 'Flags files changed after they were generated.', icon: ScanSearch, visual: 'ps-tamper' },
+        { title: 'PF, PT and TDS checks', text: 'Deductions checked against the slip.', icon: Scale },
+        { title: 'Salary figures extracted', text: 'Basic, gross, deductions and net pay as data.', icon: FileText },
+        { title: 'Verdict with reasons', text: 'Genuine, needs review, probably fake or fake, with a risk band and the checks behind it.', icon: Gauge },
       ],
     },
     steps: { title: 'From upload to verdict in four steps', items: [
-      { title: 'Upload the slip', text: 'PDF or image, from the dashboard or your LOS.' },
+      { title: 'Upload the slip', text: 'A PDF, from the dashboard or the API.' },
       { title: 'Read and recompute', text: 'Every total is recalculated.' },
-      { title: 'Check', text: 'Statutory, tamper and bank credit checks run.' },
+      { title: 'Check', text: 'Statutory and edit checks run.' },
       { title: 'Review', text: 'Warnings go to a person, with the reason shown.' },
     ] },
     api: {
       title: 'Send a slip, get every check back',
+      docs: 'payslip',
       method: 'POST',
-      endpoint: '/v1/payslip/verify',
-      request: `POST /v1/payslip/verify
+      endpoint: '/v1/payslip/check',
+      request: `POST /v1/payslip/check
 Authorization: Bearer <your-api-key>
 Content-Type: multipart/form-data
 
-file=@payslip_sep-2026.pdf
-state=MH
-bsa_analysis_id=bsa_7Hk2Qm
-applicant_ref=APP-2026-00418`,
-      response: {
-        verification_id: 'psv_3Lr9Xa',
-        employer: 'Sample Traders Pvt Ltd',
-        month: '2026-09',
-        extracted: { basic: 30000, gross: 60100, deductions: 3800, net: 56300 },
-        checks: [
-          { id: 'gross_equals_components', result: 'pass' },
-          { id: 'pf_12pct_basic', result: 'pass', expected: 3600 },
-          { id: 'pt_state_slab', result: 'pass', state: 'MH' },
-          { id: 'font_consistency', result: 'warn', fields: ['special_allowance', 'net_pay'] },
-          { id: 'net_vs_bank_credit', result: 'fail', bank_credit: 48300, gap: 8000 },
-        ],
-        risk: { score: 72, band: 'high' },
-      },
+file=@payslip.pdf
+password=********`,
+      response: pick(sample('payslip').response, ['id', 'verdict', 'risk', 'confidence', 'summary', 'red_flags', 'checks', 'ids']),
       options: [
-        { title: 'Webhooks', icon: Webhook },
-        { title: 'PDF report', icon: FileSpreadsheet },
+        { title: 'JSON response', icon: FileJson },
         { title: 'Web dashboard', icon: LayoutDashboard },
       ],
     },
     security: [
-      'Salary and identity fields are masked in logs.',
-      'Original files can be auto-deleted once the verification report is saved.',
+      'The payslip is not stored.',
+      'Send the password only if the PDF has one.',
     ],
     related: [
-      { slug: 'bank-statement-analyser', reason: 'Turn on the net pay vs salary credit cross-check.' },
-      { slug: 'crm', reason: 'Attach verification results to the lead and move it to the next stage.' },
+      { slug: 'bank-statement-analyser', reason: 'Check the bank statement the salary is paid into.' },
+      { slug: 'crm', reason: 'Attach the verdict to the lead.' },
       { slug: 'hrms', reason: 'Our HRMS makes clean payslips for your own staff.' },
     ],
     faqs: [
-      { q: 'Does it work with our applicants’ payslip formats?', a: 'Most formats, yes, with no template per employer. Send a few samples and we’ll run them in the demo.' },
-      { q: 'What if the slip is a poor photo?', a: 'Unclear fields are marked instead of guessed, so your team can ask for a better copy.' },
-      { q: 'Is a high risk score a rejection?', a: 'No. It’s for triage. Your credit team decides.' },
-      { q: 'Do we need BSA as well?', a: 'No. Adding BSA turns on the strongest check: net pay against the salary that reached the bank.' },
+      { q: 'Does it work with our applicants’ payslip formats?', a: 'Send the PDF as issued by the employer or payroll system. Send a few samples and we’ll run them in the demo.' },
+      { q: 'What about scanned payslips?', a: 'A scanned PDF is accepted, but comes back with a warning that it can’t be checked digitally.' },
+      { q: 'Is a flagged slip a rejection?', a: 'No. It’s for triage. Your credit team decides.' },
+      { q: 'Do we need BSA as well?', a: 'No. They are separate. Use either or both.' },
     ],
     cta: 'See it catch an edited slip.',
   },
@@ -221,77 +188,64 @@ applicant_ref=APP-2026-00418`,
   /* ------------------------------------------------------------- Maps */
   'maps-api': {
     meta: {
-      title: 'Maps API for India: Geocoding & Pincode Lookup',
+      title: 'Maps API: Get a Customer’s GPS Location by Link',
       description:
-        'Geocode messy Indian addresses, resolve pincodes to district and state, get distance and ETA, and geo-tag field visits. REST API for field teams.',
+        'Send a link, get the person’s GPS location once they allow it. A link works once and expires in 24 hours. REST API and a script tag for web pages.',
     },
     hero: {
-      title: 'Turn messy Indian addresses into points on a map',
-      highlight: 'messy Indian addresses',
+      title: 'Get a customer’s GPS location with one link',
+      highlight: 'one link',
       intro:
-        'Maps API checks if your branch serves the address and verifies the field visit.',
+        'Create a link and send it. When the person allows location, you get their GPS point and a map image.',
     },
     features: {
-      title: 'Location data your field and credit teams can rely on',
-      highlight: 'can rely on',
+      title: 'The location, with the person’s consent',
+      highlight: 'with the person’s consent',
       items: [
-        { title: 'Geocoding for messy addresses', text: 'Landmarks, missing pincodes and Hinglish, with a confidence level.', icon: MapPin, visual: 'maps-geo' },
-        { title: 'Address match score', text: 'KYC address against where the visit happened.', icon: Crosshair, visual: 'maps-match' },
-        { title: 'Pincode lookup', text: 'Pincode to district and state, with mismatches flagged.', icon: Signpost },
-        { title: 'Distance and ETA', text: 'Road distance and travel time for visit planning.', icon: Route },
-        { title: 'Territories', text: 'Each lead mapped to the right branch.', icon: Radar },
-        { title: 'Serviceability checks', text: 'Inside your area or not, with the nearest branch.', icon: LocateFixed },
+        { title: 'One link, no app', text: 'The person opens the link on their phone and taps Share location.', icon: Link2, visual: 'maps-link' },
+        { title: 'GPS point with accuracy', text: 'Latitude, longitude, accuracy in metres and the time, plus a map image.', icon: MapPin, visual: 'maps-fix' },
+        { title: 'Works once, expires in 24 hours', text: 'A used or old link stops working.', icon: Timer },
+        { title: 'Inside your own page', text: 'One script tag asks for location on your website and draws the map.', icon: Code },
       ],
     },
-    steps: { title: 'From a typed address to a verified visit', items: [
-      { title: 'Send an address', text: 'As typed. No cleaning needed.' },
-      { title: 'Get a location', text: 'Coordinates, pincode and district.' },
-      { title: 'Check serviceability', text: 'Against your branch territories.' },
-      { title: 'Verify the visit', text: 'The geo-tagged photo is matched and scored.' },
+    steps: { title: 'From a link to a location in three steps', items: [
+      { title: 'Send the link', text: 'Create it with your own reference, such as a loan number, and send it to the person.' },
+      { title: 'Person shares location', text: 'They tap Share location on their phone.' },
+      { title: 'Read the result', text: 'Status turns done with the point and map image.' },
     ] },
     api: {
-      title: 'Send an address as typed, get a location back',
+      title: 'Create a link, read the location back',
+      docs: 'maps',
       method: 'POST',
-      endpoint: '/v1/geo/geocode',
-      request: `POST /v1/geo/geocode
+      endpoint: '/v1/maps/link',
+      request: `POST /v1/maps/link
 Authorization: Bearer <your-api-key>
 Content-Type: application/json
 
-{
-  "address": "Flat 3B, Shiv Krupa CHS, nr Hanuman mandir, Kothrud, Pune",
-  "check_serviceability": true
-}`,
-      response: {
-        location: { lat: 18.5074, lng: 73.8077 },
-        confidence: 'high',
-        pincode: '411038',
-        district: 'Pune',
-        state: 'Maharashtra',
-        serviceable: true,
-        nearest_branch: { code: 'BR-014', name: 'Kothrud', distance_km: 3.2, eta_min: 14 },
-      },
+{ "reference": "LN-1042" }`,
+      response: sample('maps').response,
       options: [
-        { title: 'Visit webhooks', icon: Webhook },
-        { title: 'Excel batch', icon: FileSpreadsheet },
-        { title: 'Map dashboard', icon: LayoutDashboard },
+        { title: 'Script tag for your page', icon: Code },
+        { title: 'Read result by request id', icon: Link2 },
+        { title: 'Web dashboard', icon: LayoutDashboard },
       ],
     },
     security: [
-      'Agent locations are captured only during a visit, not tracked all day.',
-      'Visit photos are stored encrypted and linked to the lead, not to a public URL.',
+      'The person is asked before location is shared.',
+      'A link works once and expires after 24 hours.',
     ],
     related: [
-      { slug: 'crm', reason: 'Auto-assign leads to the right branch and plan field visits.' },
-      { slug: 'hrms', reason: 'Geo-fenced attendance for field staff uses the same location engine.' },
-      { slug: 'bank-statement-analyser', reason: 'Combine address verification with cash-flow checks on the same file.' },
+      { slug: 'crm', reason: 'Call it from your CRM or any system through the API.' },
+      { slug: 'bank-statement-analyser', reason: 'Review the applicant’s statement alongside their location.' },
+      { slug: 'payslip-checker', reason: 'Check the salary slip for the same loan file.' },
     ],
     faqs: [
-      { q: 'What about addresses without a pincode?', a: 'It uses the locality, landmarks and city, and fills in the pincode. When it isn’t sure, the confidence level says so.' },
-      { q: 'Do field agents need a separate app?', a: 'No. Visits work inside our CRM’s field app, or in your own app through the API.' },
-      { q: 'How is the match score worked out?', a: 'From the distance between the KYC address and the visit. You set what counts as a match.' },
-      { q: 'Can we define our own territories?', a: 'Yes: a radius per branch, a list of pincodes, or boundaries drawn on the map.' },
+      { q: 'Does the person need to install anything?', a: 'No. They open the link in their phone browser and allow location.' },
+      { q: 'What if they don’t allow it?', a: 'The request stays pending and expires after 24 hours.' },
+      { q: 'How accurate is it?', a: 'It depends on the phone. Each result returns the accuracy in metres.' },
+      { q: 'Can I use it on my own website?', a: 'Yes. Add the script tag and call MapsAPI.locate().' },
     ],
-    cta: 'Try it on your hardest addresses.',
+    cta: 'Try it with a real phone.',
   },
 
   /* -------------------------------------------------------------- CRM */
@@ -318,6 +272,7 @@ Content-Type: application/json
         { title: 'Field-sales app', text: 'Visits, location check-in and photos, built for patchy networks.', icon: Smartphone },
         { title: 'Role-based dashboards', text: 'Salesperson, branch and leadership views.', icon: ChartPie },
         { title: 'Lending stages', text: 'Lead → login → sanction → disbursal, with TAT at each stage.', icon: Landmark },
+        { title: 'API built for you', text: 'Connects your website, LOS or accounts, made for your business.', icon: Webhook },
       ],
     },
     steps: { title: 'Live in four steps, set up around your team', items: [
@@ -326,50 +281,20 @@ Content-Type: application/json
       { title: 'Train the team', text: 'Short sessions for each role.' },
       { title: 'Go live', text: 'Then adjust rules as you learn.' },
     ] },
-    api: {
-      title: 'Push leads in, read the pipeline back',
-      method: 'POST',
-      endpoint: '/v1/crm/leads',
-      request: `POST /v1/crm/leads
-Authorization: Bearer <your-api-key>
-Content-Type: application/json
-
-{
-  "name": "Amit Kulkarni",
-  "mobile": "98XXXXXX21",
-  "product": "business_loan",
-  "amount": 800000,
-  "pincode": "411038",
-  "source": "dsa_portal",
-  "partner_code": "DSA-0192"
-}`,
-      response: {
-        lead_id: 'LD-2026-10457',
-        stage: 'new',
-        duplicate: false,
-        assigned_to: { name: 'Neha P', branch: 'Kothrud', rule: 'pincode' },
-        follow_up_at: '2026-10-31T16:30:00+05:30',
-      },
-      options: [
-        { title: 'Stage webhooks', icon: Webhook },
-        { title: 'Excel import and export', icon: FileSpreadsheet },
-        { title: 'Dashboards', icon: LayoutDashboard },
-      ],
-    },
     security: [
       'Mobile numbers can be masked for roles that do not need to see them.',
       'Bulk export can be restricted to managers and logged.',
     ],
     related: [
       { slug: 'bank-statement-analyser', reason: 'Run statement analysis from the lead and see the summary on the file.' },
-      { slug: 'maps-api', reason: 'Assign leads by territory and verify field visits.' },
+      { slug: 'maps-api', reason: 'Ask a customer to share their location with a link.' },
       { slug: 'payslip-checker', reason: 'Verify income documents as part of the login stage.' },
     ],
     faqs: [
       { q: 'Can it match our exact sales process?', a: 'Yes. Stages, fields, rules and roles are set up for you, and our engineers build anything custom.' },
       { q: 'Can we import our existing leads?', a: 'Yes, from Excel or CSV, with duplicates flagged by mobile number.' },
       { q: 'Is it only for lenders?', a: 'No. It works for any sales team. Lenders also get login, sanction and disbursal stages.' },
-      { q: 'Can it connect to our LOS or accounting system?', a: 'Yes, through the API and webhooks. We can build the connector for you.' },
+      { q: 'Can it connect to our LOS or accounting system?', a: 'Yes. We build the API or connector for your business.' },
     ],
     cta: 'See your pipeline in our CRM.',
   },
@@ -398,6 +323,7 @@ Content-Type: application/json
         { title: 'Payslips', text: 'Published to the employee app every month.', icon: FileText },
         { title: 'Appraisals', text: 'Goals and reviews on a cycle you define.', icon: Star },
         { title: 'Employee app', text: 'Attendance, leave and payslips in one app.', icon: Smartphone },
+        { title: 'API built for you', text: 'Connects your accounts or other systems, made for your business.', icon: Webhook },
       ],
     },
     steps: { title: 'From setup to your first payroll run', items: [
@@ -406,33 +332,11 @@ Content-Type: application/json
       { title: 'Roll out the app', text: 'Staff start checking in.' },
       { title: 'Run payroll', text: 'Review, approve and publish payslips.' },
     ] },
-    api: {
-      title: 'Push employees in, pull payroll out',
-      method: 'GET',
-      endpoint: '/v1/hrms/payroll/runs/2026-09',
-      request: `GET /v1/hrms/payroll/runs/2026-09
-Authorization: Bearer <your-api-key>
-Accept: application/json`,
-      response: {
-        run_id: 'PR-2026-09',
-        status: 'approved',
-        employees: 148,
-        totals: { gross: 6842000, pf: 412600, esi: 38900, pt: 29400, tds: 286500, net: 6074600 },
-        payslips: { generated: 148, published: true },
-        bank_file: '/v1/hrms/payroll/runs/2026-09/bank-transfer.xlsx',
-      },
-      options: [
-        { title: 'Webhooks', icon: Webhook },
-        { title: 'Excel and bank files', icon: FileSpreadsheet },
-        { title: 'HR dashboard', icon: LayoutDashboard },
-      ],
-    },
     security: [
       'Salary data is visible only to payroll roles; managers see attendance, not pay.',
       'Selfie images are used for check-in verification and kept only for the period you set.',
     ],
     related: [
-      { slug: 'maps-api', reason: 'Geo-fences and field check-ins run on the same location engine.' },
       { slug: 'crm', reason: 'Field check-ins in our CRM can count as attendance.' },
       { slug: 'payslip-checker', reason: 'For lenders checking salary slips.' },
     ],
@@ -449,7 +353,7 @@ Accept: application/json`,
 /** Products index: how the lending tools chain together on one loan file */
 export const lendingJourney = [
   { slug: 'crm', title: 'Lead captured and assigned', icon: UserPlus },
-  { slug: 'maps-api', title: 'Address and visit verified', icon: MapPin },
+  { slug: 'maps-api', title: 'Location shared by link', icon: MapPin },
   { slug: 'payslip-checker', title: 'Payslip verified', icon: BadgeCheck },
   { slug: 'bank-statement-analyser', title: 'Statement analysed', icon: TrendingUp },
   { slug: 'crm', title: 'Sanction and disbursal', icon: Target },

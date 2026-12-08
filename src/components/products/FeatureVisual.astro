@@ -10,13 +10,8 @@ const { kind } = Astro.props;
 
 const months = [
   { m: 'Apr', in: 58, out: 55 }, { m: 'May', in: 61, out: 57 }, { m: 'Jun', in: 59, out: 60 },
-  { m: 'Jul', in: 64, out: 62 }, { m: 'Aug', in: 60, out: 56 }, { m: 'Sep', in: 108, out: 61, spike: true },
+  { m: 'Jul', in: 64, out: 62 }, { m: 'Aug', in: 60, out: 56 }, { m: 'Sep', in: 66, out: 61 },
 ];
-const flags = [
-  { date: '22 Sep', narr: 'CASH DEP SELF', amt: '+50,000', flag: 'Round figure', tone: 'warn' },
-  { date: '14 Jul', narr: 'IMPS IN-OUT', amt: '+25,000', flag: 'Circular', tone: 'fail' },
-  { date: '05 Sep', narr: 'ACH RTN EMI', amt: '−14,300', flag: 'EMI bounce', tone: 'fail' },
-] as const;
 const stages = [
   { s: 'New lead', n: 12, dot: 'bg-ink-400', cards: 3 },
   { s: 'Login', n: 8, dot: 'bg-brand-500', cards: 2 },
@@ -33,11 +28,10 @@ const stages = [
       <div class="relative flex h-14 items-end justify-between gap-2">
         {months.map((d) => (
           <div class="flex h-full flex-1 items-end justify-center gap-[3px]">
-            <span class={`w-full max-w-3 rounded-t-[3px] ${d.spike ? 'bg-amber-500' : 'bg-brand-500'}`} style={`height: ${(d.in / 112) * 100}%`}></span>
-            <span class="w-full max-w-3 rounded-t-[3px] bg-ink-200" style={`height: ${(d.out / 112) * 100}%`}></span>
+            <span class={`w-full max-w-3 rounded-t-[3px] bg-brand-500`} style={`height: ${(d.in / 70) * 100}%`}></span>
+            <span class="w-full max-w-3 rounded-t-[3px] bg-ink-200" style={`height: ${(d.out / 70) * 100}%`}></span>
           </div>
         ))}
-        <span class="absolute top-0 right-0 rounded bg-amber-50 px-1 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200">Spike before applying</span>
       </div>
       <div class="mt-1 flex justify-between text-[10px] text-ink-500">
         {months.map((d) => <span class="flex-1 text-center">{d.m}</span>)}
@@ -45,17 +39,14 @@ const stages = [
     </div>
   )}
 
-  {kind === 'bsa-flags' && (
-    <ul class="divide-y divide-ink-100 rounded-lg bg-white ring-1 ring-ink-100">
-      {flags.map((r) => (
-        <li class="flex items-center gap-2 px-2.5 py-1.5 text-[10px]">
-          <span class="w-11 shrink-0 text-ink-500">{r.date}</span>
-          <span class="min-w-0 flex-1 font-mono whitespace-nowrap text-ink-700">{r.narr}</span>
-          <span class={`hidden font-semibold tabular-nums sm:inline ${r.amt.startsWith('+') ? 'text-ink-900' : 'text-rose-600'}`}>{r.amt}</span>
-          <StatusPill tone={r.tone}>{r.flag}</StatusPill>
-        </li>
-      ))}
-    </ul>
+  {kind === 'bsa-verdict' && (
+    <div class="rounded-lg bg-white p-2.5 text-[10px] ring-1 ring-ink-100">
+      <p class="flex items-center justify-between"><span class="text-ink-500">Authenticity</span><StatusPill tone="pass"><Check size={10} stroke-width={3} />Original</StatusPill></p>
+      <ul class="mt-2 space-y-1.5 text-ink-700">
+        <li class="flex items-center gap-2"><span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>Every row reconciles</li>
+        <li class="flex items-center gap-2"><span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>Closing balance matches</li>
+      </ul>
+    </div>
   )}
 
   {kind === 'ps-math' && (
@@ -63,7 +54,7 @@ const stages = [
       {[
         { k: 'Gross = sum of earnings', v: '₹60,100' },
         { k: 'Net = gross − deductions', v: '₹56,300' },
-        { k: 'PF ≈ 12% of basic', v: '₹3,600' },
+        { k: 'PF and PT checked', v: '₹3,800' },
       ].map((r) => (
         <li class="flex items-center gap-2 px-2.5 py-1.5">
           <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600"><Check size={10} stroke-width={3} /></span>
@@ -79,37 +70,25 @@ const stages = [
       <p class="flex justify-between px-1 text-ink-600"><span>HRA</span><span class="text-ink-800 tabular-nums">12,000</span></p>
       <p class="mt-1 flex justify-between rounded bg-amber-50 px-1 outline outline-1 outline-dashed outline-amber-500"><span class="text-ink-600">Special allowance</span><span class="font-sans font-semibold text-ink-900 tabular-nums">16,500</span></p>
       <p class="mt-1 flex justify-between px-1 text-ink-600"><span>Conveyance</span><span class="text-ink-800 tabular-nums">1,600</span></p>
-      <p class="mt-2 flex items-center gap-1.5 font-sans"><StatusPill tone="warn">Warn</StatusPill><span class="text-ink-600">Font differs from other fields</span></p>
+      <p class="mt-2 flex items-center gap-1.5 font-sans"><StatusPill tone="fail">Fail</StatusPill><span class="text-ink-600">Edited after it was generated</span></p>
     </div>
   )}
 
-  {kind === 'maps-geo' && (
-    <div class="space-y-2 text-[10px]">
-      <p class="rounded-md bg-white px-2 py-1.5 text-ink-700 ring-1 ring-ink-100">nr Hanuman mandir, Kothrud, Pune</p>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <ArrowRight size={12} class="text-ink-400" />
-        <span class="rounded-md bg-white px-1.5 py-0.5 font-semibold text-ink-800 ring-1 ring-ink-100">411038</span>
-        <span class="rounded-md bg-white px-1.5 py-0.5 text-ink-700 ring-1 ring-ink-100">Pune · Maharashtra</span>
-        <span class="rounded-md bg-white px-1.5 py-0.5 font-mono text-ink-700 tabular-nums ring-1 ring-ink-100">18.5074, 73.8077</span>
-        <StatusPill tone="pass">High confidence</StatusPill>
-      </div>
-    </div>
-  )}
-
-  {kind === 'maps-match' && (
+  {kind === 'maps-link' && (
     <div class="rounded-lg bg-white p-2.5 text-[10px] ring-1 ring-ink-100">
-      <div class="flex items-center gap-2">
-        <span class="flex items-center gap-1 text-ink-700"><MapPin size={12} class="text-ink-900" />KYC address</span>
-        <span class="h-px flex-1 border-t border-dashed border-ink-300"></span>
-        <span class="font-semibold text-ink-900">120 m</span>
-        <span class="h-px flex-1 border-t border-dashed border-ink-300"></span>
-        <span class="flex items-center gap-1 text-ink-700"><span class="h-2.5 w-2.5 rounded-full bg-saffron-500 ring-2 ring-saffron-100"></span>Visit</span>
-      </div>
-      <div class="mt-2.5 flex items-center justify-between">
-        <span class="text-ink-500">Address match score</span>
-        <span class="flex items-center gap-1.5"><span class="font-bold text-emerald-700">92 / 100</span><StatusPill tone="pass">Match</StatusPill></span>
-      </div>
-      <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-ink-100"><div class="h-full w-[92%] rounded-full bg-emerald-500"></div></div>
+      <p class="font-semibold text-ink-800">Location request</p>
+      <p class="mt-0.5 text-ink-500">Loan LN-1042</p>
+      <p class="mt-2 flex items-center justify-center gap-1.5 rounded-md bg-brand-600 py-1.5 font-semibold text-white"><MapPin size={12} />Share location</p>
+    </div>
+  )}
+
+  {kind === 'maps-fix' && (
+    <div class="relative h-20 overflow-hidden rounded-lg bg-white ring-1 ring-ink-100">
+      <svg class="absolute inset-0 h-full w-full stroke-ink-100" viewBox="0 0 200 80" preserveAspectRatio="none" fill="none" stroke-width="6"><path d="M0 58 200 30M52 0 66 80M148 0 138 80" /></svg>
+      <span class="absolute top-1/2 left-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-brand-500 bg-brand-500/10"></span>
+      <span class="absolute top-1/2 left-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-saffron-500 ring-2 ring-white"></span>
+      <span class="absolute bottom-1.5 left-2 text-[10px] font-semibold text-ink-800 tabular-nums">28.6139, 77.2090</span>
+      <span class="absolute right-2 bottom-1.5 text-[10px] font-semibold text-ink-800 tabular-nums">±12 m</span>
     </div>
   )}
 

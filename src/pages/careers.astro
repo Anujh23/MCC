@@ -1,5 +1,6 @@
 ---
-// No open roles right now. When hiring starts, list the roles here (replace the empty panel).
+// No open roles right now. When hiring starts, list the roles here (replace the empty panel), drop `noindex`
+// and add /careers/ to src/pages/sitemap.xml.ts.
 // Layout: the shared dark PageHero, stretched to fill the viewport below the header so the page
 // flows straight into the dark footer with no white gap. The aside is an honest empty state:
 // an openings list with faint placeholder rows (aria-hidden, no fake data).
@@ -20,6 +21,7 @@ const ghostRows = [
 <Base
   title="Careers"
   description="There are no open roles right now. When we are hiring, the openings will be listed on this page."
+  noindex
   schema={breadcrumbList(crumbs, '/careers/')}
 >
   <div class="[&>section]:flex [&>section]:min-h-[calc(100dvh-4rem)] [&>section]:items-center">

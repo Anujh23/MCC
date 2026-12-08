@@ -1,11 +1,11 @@
-// No-package sitemap. Indexable pages only: /privacy/, /terms/ and 404 are noindex and stay out.
+// No-package sitemap. Indexable pages only: /careers/ (until there are roles), /privacy/, /terms/ and 404 are noindex.
 // Add a new top-level page to `pages` by hand.
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { services, products, industries } from '../data/site';
 import { abs } from '../data/schema';
 
-const pages = ['/', '/about/', '/careers/', '/contact/', '/services/', '/products/', '/industries/', '/insights/', '/docs/'];
+const pages = ['/', '/about/', '/contact/', '/services/', '/products/', '/industries/', '/insights/', '/docs/'];
 
 export const GET: APIRoute = async () => {
   const posts = await getCollection('insights', ({ data }) => !data.draft);

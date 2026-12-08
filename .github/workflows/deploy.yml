@@ -50,3 +50,18 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Tells Bing and the other IndexNow search engines about the pages (Google doesn't use it).
+  # The key is public by design: it must match public/<key>.txt. A failure here never fails the deploy.
+  indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      SITE: https://mankacommerceandconsultancy.co.in
+      KEY: f3701fcaf4def0cfa48c83b01630433d
+    steps:
+      - run: |
+          curl -fsS "$SITE/sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' > urls.txt
+          jq -Rn --arg host "${SITE#https://}" --arg key "$KEY" '{host: $host, key: $key, urlList: [inputs]}' urls.txt > body.json
+          curl -fsS -m 30 -w 'HTTP %{http_code}' -H 'Content-Type: application/json; charset=utf-8' -d @body.json https://api.indexnow.org/indexnow

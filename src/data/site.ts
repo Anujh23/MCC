@@ -96,7 +96,7 @@ export const products: NavItem[] = [
   { title: 'CRM', short: 'CRM', slug: 'crm', blurb: 'Leads, follow-ups and field teams on one screen.', icon: SquareKanban },
   { title: 'BSA: Bank Statement Analyser', short: 'BSA', slug: 'bank-statement-analyser', blurb: 'Parse statements, score cash flow and flag bounces before sanction.', icon: Landmark },
   { title: 'Payslip Checker', short: 'Payslip Checker', slug: 'payslip-checker', blurb: 'Verify salary slips and catch tampered documents before you lend.', icon: FileCheck },
-  { title: 'Maps API', short: 'Maps API', slug: 'maps-api', blurb: 'Geocoding, distance and territory mapping for field operations.', icon: MapPin },
+  { title: 'Maps API', short: 'Maps API', slug: 'maps-api', blurb: 'Send a link, get a person’s GPS location with their consent.', icon: MapPin },
   { title: 'HRMS', short: 'HRMS', slug: 'hrms', blurb: 'Attendance, leave and Indian payroll, set up with your HR team.', icon: IdCard },
 ];
 
