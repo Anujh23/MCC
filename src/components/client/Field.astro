@@ -14,8 +14,10 @@ interface Props {
   max?: number;
   step?: number;
   placeholder?: string;
+  /** false = not required (an optional input). */
+  required?: boolean;
 }
-const { name, label, type = 'text', autocomplete, minlength, min, max, step, placeholder } = Astro.props;
+const { name, label, type = 'text', autocomplete, minlength, min, max, step, placeholder, required = true } = Astro.props;
 const id = `f-${name}`;
 const password = type === 'password';
 ---
@@ -38,7 +40,7 @@ const password = type === 'password';
       {placeholder}
       inputmode={type === 'number' ? (step && step < 1 ? 'decimal' : 'numeric') : undefined}
       maxlength={password ? 256 : 254}
-      required
+      required={required}
       spellcheck="false"
       autocapitalize="none"
       class:list={[

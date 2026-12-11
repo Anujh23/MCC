@@ -49,7 +49,7 @@ const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 
               </>
             )}
             {!p.tryLocation && !p.upload && p.fields.map((f) => (
-              <Field name={f.name} label={f.label} type={f.type === 'number' ? 'number' : 'text'} autocomplete="off" placeholder={`e.g. ${f.example}`} />
+              <Field name={f.name} label={f.label} type={f.type === 'number' ? 'number' : 'text'} autocomplete="off" placeholder={`e.g. ${f.example}`} required={!f.optional} />
             ))}
             <p data-cost class="rounded-xs border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-900 empty:hidden"></p>
           </AuthForm>
@@ -562,7 +562,24 @@ const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 
           dt.textContent = label(k);
           const dd = document.createElement('dd');
           dd.className = 'font-semibold break-words text-ink-900';
-          dd.textContent = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : typeof v === 'object' ? JSON.stringify(v) : String(v);
+          if (Array.isArray(v)) {
+            // Email check "checks" (✓/✕ lines) and Skip tracing "records" (one card per record).
+            const ul = el('ul', 'space-y-1 font-normal');
+            (v as any[]).forEach((it) => {
+              if (it && typeof it === 'object' && 'label' in it && 'ok' in it) {
+                const li = el('li', 'flex gap-2');
+                li.append(el('span', `font-bold ${it.ok ? 'text-emerald-700' : 'text-rose-700'}`, it.ok ? '✓' : '✕'), el('span', 'text-ink-700', String(it.label)));
+                ul.append(li);
+              } else if (it && typeof it === 'object') {
+                ul.append(el('li', 'rounded-xs bg-ink-50 p-2 text-ink-700', Object.entries(it).map(([kk, vv]) => `${label(kk)}: ${vv}`).join(' · ')));
+              } else {
+                ul.append(el('li', 'text-ink-700', String(it)));
+              }
+            });
+            dd.replaceChildren(ul);
+          } else {
+            dd.textContent = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : typeof v === 'object' ? JSON.stringify(v) : String(v);
+          }
           if (k === 'url') dd.replaceChildren(copyable(String(v))); // Maps API: the link to send
           if (k === 'image') {
             const img = Object.assign(document.createElement('img'), { src: String(v), alt: 'Map', className: 'w-full rounded-xs border border-ink-200' });

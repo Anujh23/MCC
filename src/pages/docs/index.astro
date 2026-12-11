@@ -8,9 +8,11 @@ import Endpoint from '../../components/client/Endpoint.astro';
 import { apiBase, apiErrors, apiProducts, curl } from '../../data/api-content';
 import { href } from '../../data/site';
 
+// appOnly APIs (e.g. Skip tracing) are enabled per client, so they're left out of the public docs.
+const docsProducts = apiProducts.filter((p) => !p.appOnly);
 const nav = [
   { items: [{ label: 'Start', href: '#start' }] },
-  { label: 'APIs', items: apiProducts.map((p) => ({ label: p.title, href: `#${p.name}` })) },
+  { label: 'APIs', items: docsProducts.map((p) => ({ label: p.title, href: `#${p.name}` })) },
   { label: 'Help', items: [{ label: 'Errors', href: '#errors' }] },
 ];
 const json = (v: unknown) => JSON.stringify(v, null, 2);
@@ -36,7 +38,7 @@ const link = 'font-semibold text-brand-700 underline underline-offset-4';
       <div class="min-w-0"><pre class="code"><code>{`curl ${apiBase}/v1/ping \\\n${auth}`}</code></pre></div>
     </section>
 
-    {apiProducts.map((p) => (
+    {docsProducts.map((p) => (
       <section id={p.name} class={section}>
         <div class="min-w-0 space-y-4">
           <h2 class={h2}>{p.title}</h2>

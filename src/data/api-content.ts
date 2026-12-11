@@ -18,6 +18,8 @@ export type ApiField = {
   doc: string;
   /** false = documented in the fields table but left out of the curl example (an optional switch). */
   curl?: false;
+  /** true = not required on the Try form (an optional input, e.g. the company on an email check). */
+  optional?: boolean;
 };
 
 export type ApiProduct = {
@@ -41,6 +43,8 @@ export type ApiProduct = {
   script?: string;
   /** A second, free endpoint that reads the result (Maps API). */
   result?: { method: 'GET'; path: string; summary: string; example: string };
+  /** true = client app only, kept out of the public docs (Skip tracing, which is enabled per client). */
+  appOnly?: boolean;
 };
 
 export const apiProducts: ApiProduct[] = [
@@ -65,6 +69,20 @@ export const apiProducts: ApiProduct[] = [
     summary: 'Check a GSTIN’s format in one call and get the state and PAN with it.',
     limits: 'Format only, for regular GSTINs. Catches format mistakes before they reach your team.',
     fields: [{ name: 'gstin', label: 'GSTIN', type: 'string', example: '07ABCPE1234F1ZD', doc: '15 characters.' }],
+  },
+  {
+    name: 'domain',
+    group: 'KYC',
+    title: 'Domain check',
+    verb: 'Check',
+    method: 'POST',
+    path: '/domain/check',
+    summary: 'Send an email, and the employer if you have it. Know if it’s real, can receive mail, and belongs to that company.',
+    limits: 'Checks the address and its domain, not the exact mailbox. Flags throwaway and unreachable addresses before they reach your team.',
+    fields: [
+      { name: 'email', label: 'Email', type: 'string', example: 'ramesh@infosys.com', doc: 'The email address to check.' },
+      { name: 'company', label: 'Company', type: 'string', example: 'Infosys', doc: 'Optional. The employer the applicant named, to check the email belongs to them.', optional: true },
+    ],
   },
   {
     name: 'ifsc',
@@ -126,6 +144,18 @@ export const apiProducts: ApiProduct[] = [
       summary: 'Reads the location. Free.',
       example: 'loc_x7Kp2mQ9aB1c',
     },
+  },
+  {
+    name: 'skip',
+    group: 'Location',
+    title: 'Skip tracing',
+    verb: 'Look up',
+    method: 'POST',
+    path: '/skip',
+    appOnly: true,
+    summary: 'Send a mobile number or email. Get the records on file for that person — name, other numbers, email and address where available.',
+    limits: 'Records can be out of date or incomplete. Nothing found isn’t charged. Turned on for your account on request.',
+    fields: [{ name: 'query', label: 'Mobile or email', type: 'string', example: '9876543210', doc: 'A mobile number or an email address.' }],
   },
 ];
 

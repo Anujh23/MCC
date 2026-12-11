@@ -6,14 +6,14 @@
 //   in apiGroups order), Developers, Admin for admins; top bar = account menu, filled from GET /auth/me
 //   (a 401 goes to the login page).
 // - `public` (docs): sidebar = the page's own `nav`; top bar = Log in, or Dashboard when signed in; indexable.
-import { BookOpen, Building, Code, ChevronDown, FileText, House, IdCard, KeyRound, Landmark, MapPin, Menu, ReceiptText, Users, X } from '@lucide/astro';
+import { BookOpen, Building, Code, ChevronDown, FileText, House, IdCard, KeyRound, Landmark, Mail, MapPin, Menu, ReceiptText, Search, Users, X } from '@lucide/astro';
 import Base from '../../layouts/Base.astro';
 import Logo from '../Logo.astro';
 import { ui } from './ui';
 import { apiGroups, apiPlanned, apiProducts } from '../../data/api-content';
 import { href } from '../../data/site';
 
-type NavItem = { label: string; href: string; icon?: typeof Code };
+type NavItem = { label: string; href: string; icon?: typeof Code; skip?: boolean };
 type NavSection = { label?: string; admin?: boolean; items: NavItem[] };
 
 interface Props {
@@ -32,13 +32,13 @@ interface Props {
 }
 const { title, metaTitle = title, description = 'Your client account.', admin = false, public: isPublic = false, nav, wide = false } = Astro.props;
 
-const ICONS: Record<string, typeof Code> = { pan: IdCard, gstin: Building, ifsc: Landmark, bsa: FileText, payslip: ReceiptText, maps: MapPin };
+const ICONS: Record<string, typeof Code> = { pan: IdCard, gstin: Building, ifsc: Landmark, bsa: FileText, payslip: ReceiptText, maps: MapPin, domain: Mail, skip: Search };
 const apis = [...apiProducts, ...apiPlanned];
 const clientNav: NavSection[] = [
   { items: [{ label: 'Home', href: href('/client/'), icon: House }] },
   ...apiGroups.map((g) => ({
     label: g,
-    items: apis.filter((p) => p.group === g).map((p) => ({ label: p.title, href: href(`/client/api/${p.name}/`), icon: ICONS[p.name] ?? Code })),
+    items: apis.filter((p) => p.group === g).map((p) => ({ label: p.title, href: href(`/client/api/${p.name}/`), icon: ICONS[p.name] ?? Code, skip: p.name === 'skip' || undefined })),
   })),
   {
     label: 'Developers',
@@ -73,7 +73,7 @@ const item =
             {s.label && <p class="px-4 pt-5 pb-1.5 text-xs font-semibold text-ink-500">{s.label}</p>}
             <ul class="grid gap-0.5">
               {s.items.map((i) => (
-                <li>
+                <li data-skip-only={i.skip ? '' : undefined} hidden={i.skip}>
                   <a href={i.href} aria-current={here === i.href ? 'page' : undefined} class={item}>
                     {i.icon && <i.icon size={17} aria-hidden="true" class="shrink-0" />}{i.label}
                   </a>
@@ -161,6 +161,8 @@ const item =
     shell.querySelector('[data-initial]')!.textContent = (r.data.name || r.data.email).trim().charAt(0).toUpperCase();
     shell.querySelectorAll('[data-account-email]').forEach((el) => (el.textContent = r.data.email));
     shell.querySelectorAll<HTMLElement>('[data-admin-only]').forEach((el) => (el.hidden = !r.data.is_admin));
+    shell.querySelectorAll<HTMLElement>('[data-skip-only]').forEach((el) => (el.hidden = !r.data.can_skip)); // Skip tracing: enabled per client
+
   });
 
   // Only the API can end the session (the cookie is the API's), so leave only once it has: leaving earlier would let the
