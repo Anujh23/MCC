@@ -28,6 +28,7 @@ const choice = 'flex min-h-11 cursor-pointer items-center justify-center rounded
           <span data-name class="font-semibold text-ink-900"></span>
           <span data-admin hidden class="rounded-xs bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-700">Admin</span>
           <span data-skip hidden class="rounded-xs bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">Skip</span>
+          <span data-maps-badge hidden class="rounded-xs bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">Maps</span>
           <span data-disabled hidden class="rounded-xs bg-rose-50 px-1.5 py-0.5 text-xs font-semibold text-rose-700">Disabled</span>
         </p>
         <p data-email class="text-sm break-all text-ink-500"></p>
@@ -37,6 +38,8 @@ const choice = 'flex min-h-11 cursor-pointer items-center justify-center rounded
         <button type="button" data-act="edit" class={`${ui.link} text-brand-700`}>Edit</button>
         <button type="button" data-act="password" class={`${ui.link} text-brand-700`}>Password</button>
         <button type="button" data-act="wallet" class={`${ui.link} text-brand-700`}>Wallet</button>
+        <button type="button" data-act="prices" class={`${ui.link} text-brand-700`}>Prices</button>
+        <button type="button" data-act="maps" class={`${ui.link} text-brand-700`}>Maps</button>
         <button type="button" data-act="skip" class={`${ui.link} text-brand-700`}></button>
         <button type="button" data-act="toggle" class={`${ui.link} text-rose-700`}></button>
       </div>
@@ -97,17 +100,84 @@ const choice = 'flex min-h-11 cursor-pointer items-center justify-center rounded
       </AuthForm>
     </div>
   </dialog>
+
+  <dialog data-dialog="prices" aria-labelledby="prices-title" class={ui.dialog}>
+    <div class="p-6">
+      <h2 id="prices-title" class={h2}>Prices</h2>
+      <p data-who class="mb-1 text-sm break-all text-ink-500"></p>
+      <p class="mb-4 text-xs text-ink-500">Per-call price for this client. Leave blank to charge the default.</p>
+      <form id="prices-form" novalidate>
+        <p data-error role="alert" class={`${ui.error} mb-4`}></p>
+        <ul data-price-rows class="max-h-[55vh] divide-y divide-ink-100 overflow-y-auto"></ul>
+        <div class="mt-6 grid gap-2">
+          <button type="submit" class={ui.primary}>Save</button>
+          <button type="button" data-close class={cancel}>Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog data-dialog="maps" aria-labelledby="maps-title" class={ui.dialog}>
+    <div class="p-6">
+      <h2 id="maps-title" class={h2}>Maps plan</h2>
+      <p data-who class="mb-1 text-sm break-all text-ink-500"></p>
+      <p data-maps-status class="mb-4 text-sm font-semibold text-ink-900"></p>
+      <p data-error role="alert" class={`${ui.error} mb-4`}></p>
+      <form id="maps-form" novalidate class="grid gap-4">
+        <div>
+          <label for="f-months" class="text-sm font-semibold text-ink-900">Add months</label>
+          <div class="mt-2 flex gap-2">
+            <input id="f-months" name="months" type="number" min="-120" max="120" step="1" inputmode="numeric" autocomplete="off" placeholder="e.g. 3 or -1"
+              class="block w-28 rounded-xs border border-ink-300 bg-white px-3 py-2 text-base text-ink-900 tabular-nums transition placeholder:text-ink-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/25 focus:outline-hidden" />
+            <button type="submit" class={ui.secondary}>Add</button>
+          </div>
+        </div>
+        <div>
+          <label for="f-until" class="text-sm font-semibold text-ink-900">Active until</label>
+          <div class="mt-2 flex gap-2">
+            <input id="f-until" name="until" type="date" autocomplete="off"
+              class="block flex-1 rounded-xs border border-ink-300 bg-white px-3 py-2 text-base text-ink-900 tabular-nums transition focus:border-brand-600 focus:ring-2 focus:ring-brand-500/25 focus:outline-hidden" />
+            <button type="button" data-set-date class={ui.secondary}>Set</button>
+          </div>
+        </div>
+      </form>
+      <div class="mt-6 grid gap-2">
+        <button type="button" data-maps-clear class={`${ui.link} justify-self-center text-rose-700`}>Clear plan</button>
+        <button type="button" data-close class={cancel}>Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <template data-price-row>
+    <li class="flex items-center gap-3 py-3">
+      <span data-title class="min-w-0 flex-1 text-sm font-semibold text-ink-900"></span>
+      <div class="relative w-28 shrink-0">
+        <span class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-ink-400">₹</span>
+        <input
+          data-input
+          type="number"
+          min="0"
+          step="0.01"
+          inputmode="decimal"
+          autocomplete="off"
+          class="block w-full rounded-xs border border-ink-300 bg-white py-2 pr-2 pl-6 text-base text-ink-900 tabular-nums transition placeholder:text-ink-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/25 focus:outline-hidden"
+        />
+      </div>
+    </li>
+  </template>
 </AppShell>
 
 <script>
-  import { api, handleForm } from '../../scripts/client-api';
+  import { api, handleForm, message } from '../../scripts/client-api';
 
-  type Row = { id: number; name: string; email: string; is_active: boolean; is_admin: boolean; can_skip: boolean; balance_paise: number };
+  type Row = { id: number; name: string; email: string; is_active: boolean; is_admin: boolean; can_skip: boolean; maps_plan_until: string | null; balance_paise: number };
+  type Price = { product: string; title: string; default_paise: number; price_paise: number | null };
 
   const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
   const box = $('#admin');
   const listError = $('[data-list-error]');
   const rupees = (paise: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(paise / 100);
+  const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
   let current: Row | null = null;
 
   async function load() {
@@ -128,6 +198,7 @@ const choice = 'flex min-h-11 cursor-pointer items-center justify-center rounded
     $('[data-balance]', li).textContent = rupees(c.balance_paise);
     $('[data-admin]', li).hidden = !c.is_admin;
     $('[data-skip]', li).hidden = !c.can_skip;
+    $('[data-maps-badge]', li).hidden = !c.maps_plan_until;
     $('[data-disabled]', li).hidden = c.is_active;
     if (!c.is_active) $('[data-ident]', li).classList.add('opacity-60');
     const skip = $('[data-act="skip"]', li);
@@ -164,6 +235,8 @@ const choice = 'flex min-h-11 cursor-pointer items-center justify-center rounded
   $('[data-open="new"]').addEventListener('click', () => open('new', null));
 
   async function act(action: string, c: Row) {
+    if (action === 'prices') return openPrices(c);
+    if (action === 'maps') return openMaps(c);
     if (action !== 'toggle' && action !== 'skip') return open(action, c);
     if (action === 'skip') {
       const want = c.can_skip ? 'disable' : 'enable';
@@ -191,6 +264,104 @@ const choice = 'flex min-h-11 cursor-pointer items-center justify-center rounded
     (v) => api(`/admin/clients/${current!.id}/wallet`, { action: v.action, rupees: v['w-rupees'], note: v['w-note'] }),
     done('wallet'),
   );
+
+  // --- prices (one dialog, one row per API; blank = charge the default)
+  const plain = (paise: number) => (paise / 100).toFixed(2);
+
+  function priceRow(p: Price) {
+    const li = ($<HTMLTemplateElement>('[data-price-row]').content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+    $('[data-title]', li).textContent = p.title;
+    const input = $<HTMLInputElement>('[data-input]', li);
+    input.placeholder = plain(p.default_paise);
+    input.dataset.product = p.product;
+    input.dataset.original = p.price_paise == null ? '' : plain(p.price_paise);
+    if (p.price_paise != null) input.value = plain(p.price_paise);
+    return li;
+  }
+
+  async function openPrices(c: Row) {
+    current = c;
+    const d = dialogOf('prices');
+    const error = $('[data-error]', d);
+    const list = $('[data-price-rows]', d);
+    error.textContent = '';
+    list.replaceChildren();
+    d.querySelectorAll('[data-who]').forEach((el) => (el.textContent = `${c.name} · ${c.email}`));
+    d.showModal();
+    const r = await api(`/admin/clients/${c.id}/prices`);
+    if (!r.ok) return (error.textContent = message(r));
+    list.replaceChildren(...(r.data as Price[]).map(priceRow));
+  }
+
+  const pricesForm = $<HTMLFormElement>('#prices-form');
+  pricesForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = $<HTMLButtonElement>('button[type="submit"]', pricesForm);
+    const error = $('[data-error]', pricesForm);
+    if (button.disabled || !current) return;
+    error.textContent = '';
+    const changed = [...pricesForm.querySelectorAll<HTMLInputElement>('[data-input]')].filter((i) => i.value.trim() !== i.dataset.original);
+    if (!changed.length) return dialogOf('prices').close();
+    button.disabled = true;
+    for (const i of changed) {
+      const raw = i.value.trim();
+      const r = await api(`/admin/clients/${current.id}/prices/${i.dataset.product}`, raw === '' ? {} : { rupees: raw });
+      if (!r.ok) {
+        error.textContent = message(r);
+        button.disabled = false;
+        return;
+      }
+    }
+    button.disabled = false;
+    dialogOf('prices').close();
+    await load();
+  });
+
+  // --- Maps plan (grant/renew 1/3/36 months, or clear; price settled offline)
+  const mapsStatus = (until: string | null) =>
+    ($('[data-maps-status]', dialogOf('maps')).textContent = until ? `Active until ${day(until)}.` : 'No active plan.');
+
+  const untilInput = () => $<HTMLInputElement>('#f-until');
+  const monthsInput = () => $<HTMLInputElement>('#f-months');
+  const dayPart = (iso: string | null) => (iso ? iso.slice(0, 10) : '');
+
+  function openMaps(c: Row) {
+    current = c;
+    const d = dialogOf('maps');
+    $('[data-error]', d).textContent = '';
+    monthsInput().value = '';
+    untilInput().value = dayPart(c.maps_plan_until);
+    d.querySelectorAll('[data-who]').forEach((el) => (el.textContent = `${c.name} · ${c.email}`));
+    mapsStatus(c.maps_plan_until);
+    d.showModal();
+  }
+
+  // path '' = add months, '/date' = set end date, '/clear' = end now. Keeps the dialog open and shows the new date.
+  const mapsAction = async (path: string, body: Record<string, unknown> | null) => {
+    const error = $('[data-error]', dialogOf('maps'));
+    error.textContent = '';
+    if (!current) return;
+    const r = await api(`/admin/clients/${current.id}/maps-plan${path}`, body ?? {});
+    if (!r.ok) return void (error.textContent = message(r));
+    const until = path === '/clear' ? null : (r.data.maps_plan_until as string | null);
+    mapsStatus(until);
+    monthsInput().value = '';
+    untilInput().value = dayPart(until);
+    await load();
+  };
+  $<HTMLFormElement>('#maps-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const months = monthsInput().valueAsNumber;
+    if (!Number.isInteger(months) || months === 0)
+      return void ($('[data-error]', dialogOf('maps')).textContent = 'Enter a number of months (use -1 to shorten).');
+    mapsAction('', { months });
+  });
+  $('[data-set-date]').addEventListener('click', () => {
+    const until = untilInput().value;
+    if (!until) return void ($('[data-error]', dialogOf('maps')).textContent = 'Pick a date.');
+    mapsAction('/date', { until });
+  });
+  $('[data-maps-clear]').addEventListener('click', () => mapsAction('/clear', null));
 
   load();
 </script>

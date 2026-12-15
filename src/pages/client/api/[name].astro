@@ -526,18 +526,29 @@ const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 
         script.textContent = script.textContent!.replace('YOUR_MAPS_KEY', r.data.key);
         $('[data-maps-code]').append(copyButton(script, 'Copy code'));
         $('[data-maps]').hidden = false;
+        showMapsPlan(r.data.plan_until);
       });
     }
     const result = $('[data-result]');
     const report = document.querySelector<HTMLElement>('[data-report]');
     const costNote = $('[data-cost]');
 
-    // Where the next call is paid from, from the latest balances.
+    // Maps runs under a time plan, not per call: show the plan status where other APIs show the per-call cost.
+    const showMapsPlan = (until: string | null) => {
+      costNote.className = until
+        ? 'rounded-xs border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900'
+        : 'rounded-xs border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-900';
+      costNote.textContent = until
+        ? `Maps plan active until ${day(until)}.`
+        : 'Your Maps plan isn’t active. Contact us to activate it.';
+    };
+
+    // Where the next call is paid from, from the latest balances. Maps has no per-call price (showMapsPlan handles it).
     const refresh = async () => {
       const r = await api('/account');
       if (r.status === 401) return; // AppShell sends the visitor to the login page
       box.removeAttribute('aria-busy');
-      if (!r.ok) return;
+      if (!r.ok || name === 'maps') return;
       const price = r.data.prices?.[name];
       costNote.textContent =
         price === undefined ? '' : `${rupees(price)} will be deducted from your balance.`;
