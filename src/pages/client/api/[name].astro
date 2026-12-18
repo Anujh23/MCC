@@ -2,10 +2,10 @@
 // One page per API (/client/api/{name}/): Try it (POST /account/try/{name}, paid from the balance)
 // the request (endpoint, inputs, curl, from src/data/api-content.ts) and the response (fields, values, errors, sample),
 // which comes from GET /account/reference/{name} because this repo is public. Planned APIs get an empty page.
-// Maps API: Try asks for the browser's location, makes a link (charged) and shares the fix through it, then shows the
-// place name (display only), latitude, longitude and map image; its Requests card lists the requests (GET /account/locations)
-// with a link to each map image. Its "On your website" card (GET/POST /account/maps) has the Maps key, the websites where
-// it works, its daily limit, and the Maps JavaScript snippet with the key filled in.
+// Maps API: no tester (it runs under a time plan and is called from the client's own website). Its Requests card lists
+// the requests (GET /account/locations) with a link to each map image. Its "On your website" card (GET/POST /account/maps)
+// shows the plan status, the Maps key, the websites where it works, its daily limit, and the Maps JavaScript snippet with
+// the key filled in.
 // BSA: Try uploads the statement PDF (multipart) and shows a compact summary with a download of the full JSON report;
 // a Supported banks card lists the banks (client app only).
 // Payslip Checker: same upload flow; the Report card shows the credit desk's full report (verdict, checks, payslip, PDF
@@ -32,6 +32,7 @@ const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 
 <AppShell title={title}>
   {p ? (
     <div id="api" data-name={p.name} data-location={p.tryLocation ? '' : undefined} class="grid grid-cols-1 gap-4 aria-busy:invisible lg:grid-cols-2" aria-busy="true">
+      {p.name !== 'maps' && (
       <section class={ui.card} aria-labelledby="try-title">
         <div class={ui.cardHead}><h2 id="try-title" class={ui.h2}>Try it</h2></div>
         <div class="p-4 sm:p-5">
@@ -56,8 +57,9 @@ const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 
           <dl data-result hidden class="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-ink-100 pt-4 text-sm"></dl>
         </div>
       </section>
+      )}
 
-      <section class={ui.card} aria-labelledby="api-title">
+      <section class={`${ui.card}${p.name === 'maps' ? ' lg:col-span-2' : ''}`} aria-labelledby="api-title">
         <div class={ui.cardHead}><h2 id="api-title" class={ui.h2}>Request</h2></div>
         <div class="space-y-4 p-4 sm:p-5">
           <p class="text-sm text-ink-600">{p.summary}</p>
@@ -114,6 +116,7 @@ const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 
       {p.script && (
         <section class={`${ui.card} lg:col-span-2`} aria-labelledby="web-title">
           <div class={ui.cardHead}><h2 id="web-title" class={ui.h2}>On your website</h2></div>
+          <p data-maps-plan role="status"></p>
           <p data-maps-error role="alert" class={`${ui.error} m-4 sm:m-5`}></p>
           <div data-maps hidden class="grid grid-cols-1 gap-6 p-4 text-sm sm:p-5 lg:grid-cols-2 lg:gap-x-10">
             <form id="maps-form" class="grid min-w-0 content-start gap-5" novalidate>
@@ -533,12 +536,13 @@ const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 
     const report = document.querySelector<HTMLElement>('[data-report]');
     const costNote = $('[data-cost]');
 
-    // Maps runs under a time plan, not per call: show the plan status where other APIs show the per-call cost.
+    // Maps runs under a time plan, not per call: show the plan status in the "On your website" card (Maps has no tester).
     const showMapsPlan = (until: string | null) => {
-      costNote.className = until
-        ? 'rounded-xs border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900'
-        : 'rounded-xs border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-900';
-      costNote.textContent = until
+      const el = $('[data-maps-plan]');
+      el.className = until
+        ? 'm-4 rounded-xs border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900 sm:m-5'
+        : 'm-4 rounded-xs border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-900 sm:m-5';
+      el.textContent = until
         ? `Maps plan active until ${day(until)}.`
         : 'Your Maps plan isn’t active. Contact us to activate it.';
     };
@@ -554,10 +558,10 @@ const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 
         price === undefined ? '' : `${rupees(price)} will be deducted from your balance.`;
     };
 
-    const form = $<HTMLFormElement>('#try');
+    const form = $<HTMLFormElement>('#try'); // null on the Maps page: Maps has no tester
     const submit = (values: Record<string, string>) =>
       box.hasAttribute('data-location') ? tryLocation(name) : api(`/account/try/${name}`, report ? new FormData(form) : values);
-    handleForm(form, submit, async (r) => {
+    if (form) handleForm(form, submit, async (r) => {
       if (report) {
         report.querySelector('[data-report-body]')!.replaceChildren(...(name === 'payslip' ? renderPayslip(r.data) : renderReport(r.data)));
         report.hidden = false;
