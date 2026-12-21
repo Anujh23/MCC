@@ -54,7 +54,7 @@ const pageButton = `${ui.secondary} aria-disabled:cursor-default aria-disabled:o
     <tr>
       <td class={`${ui.td} whitespace-nowrap`}><span data-date class="text-ink-900"></span><span data-time class="block text-xs text-ink-500"></span></td>
       <td class={ui.td}><span data-what class="font-medium text-ink-900"></span><span data-note class="block text-xs wrap-anywhere text-ink-500"></span></td>
-      <td data-amount class={`${ui.td} text-right font-semibold whitespace-nowrap tabular-nums`}></td>
+      <td class={`${ui.td} text-right whitespace-nowrap tabular-nums`}><span data-amount class="font-semibold"></span><span data-breakdown class="block text-xs font-normal text-ink-500"></span></td>
     </tr>
   </template>
 
@@ -104,6 +104,7 @@ const pageButton = `${ui.secondary} aria-disabled:cursor-default aria-disabled:o
   const pager = $('[data-pages]');
   let page = 1;
   let pages = 1;
+  let gstPercent = 18; // from GET /account; a usage amount is GST-inclusive, so we split it back out
   const LABEL: Record<string, string> = { recharge: 'Recharge', usage: 'API call', refund: 'Refund', adjustment: 'Adjustment' };
 
   function renderEntries(data: { entries: Entry[]; pages: number }, number = 1) {
@@ -120,6 +121,12 @@ const pageButton = `${ui.secondary} aria-disabled:cursor-default aria-disabled:o
         const amt = $('[data-amount]', tr);
         amt.textContent = `${e.amount_paise > 0 ? '+' : '−'}${rupees(Math.abs(e.amount_paise))}`;
         amt.classList.add(e.amount_paise > 0 ? 'text-emerald-700' : 'text-ink-900');
+        if (e.kind === 'usage') {
+          // The charge is GST-inclusive; show the API cost + GST that make up the total.
+          const gross = Math.abs(e.amount_paise);
+          const gst = Math.round((gross * gstPercent) / (100 + gstPercent));
+          $('[data-breakdown]', tr).textContent = `${rupees(gross - gst)} + ${rupees(gst)} GST`;
+        }
         return tr;
       }),
     );
@@ -138,6 +145,7 @@ const pageButton = `${ui.secondary} aria-disabled:cursor-default aria-disabled:o
       home.querySelectorAll('section').forEach((s) => (s.hidden = true)); // no ₹0.00 / "No transactions" that aren't true
       return void ($('[data-load-error]').textContent = 'Could not load your account. Refresh the page.');
     }
+    gstPercent = r.data.gst_percent ?? gstPercent;
     $('[data-balance]').textContent = rupees(r.data.balance_paise);
     $<HTMLButtonElement>('[data-recharge]').disabled = false;
     excel.disabled = false;
