@@ -554,8 +554,10 @@ const input = 'mt-2 block w-full rounded-xs border border-ink-300 bg-white px-3 
       box.removeAttribute('aria-busy');
       if (!r.ok || name === 'maps') return;
       const price = r.data.prices?.[name];
-      costNote.textContent =
-        price === undefined ? '' : `${rupees(price)} will be deducted from your balance.`;
+      if (price === undefined) { costNote.textContent = ''; return; }
+      // Price is before GST; charge is base + GST (matches app/api.py). Show the split so the client sees the total.
+      const gst = Math.round((price * r.data.gst_percent) / 100);
+      costNote.textContent = `${rupees(price)} + ${rupees(gst)} GST (${r.data.gst_percent}%) = ${rupees(price + gst)} per call, deducted from your balance.`;
     };
 
     const form = $<HTMLFormElement>('#try'); // null on the Maps page: Maps has no tester
